@@ -1271,12 +1271,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     /**
      * Telegram links (t.me / tg://) only work on a Telegram-official account. When
-     * the active account is on a custom/self-hosted server, this either offers to
-     * switch to a Telegram account (and re-opens the link there) or, if there is no
-     * Telegram account, explains that one is required.
+     * the active account is on a custom/self-hosted server, this switches straight
+     * to the logged-in Telegram account and re-opens the link there (same as the
+     * desktop client), or, if there is no Telegram account, explains that one is
+     * required.
      *
      * Returns true when the link may be processed right now (already on Telegram);
-     * false when handling was deferred to a dialog.
+     * false when handling was deferred (account switch or dialog).
      */
     private boolean routeTelegramLinkToTelegramAccount(Intent intent, int[] intentAccount, Browser.Progress progress) {
         OwpengramServer server = OwpengramServers.getServerForAccount(intentAccount[0]);
@@ -1291,29 +1292,25 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             showNeedTelegramAccountDialog();
             return false;
         }
-        final OwpengramServer tgServer = OwpengramServers.getServerForAccount(tgAccount);
-        final String name = (tgServer != null) ? tgServer.name : "Telegram";
-        final Intent reintent = new Intent(intent);
-        reintent.putExtra("currentAccount", tgAccount);
-        try {
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(LocaleController.getString(R.string.AppName));
-            b.setMessage("This is a Telegram link. Switch to your " + name + " account to open it?");
-            b.setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
-                switchToAccount(tgAccount, true);
-                AndroidUtilities.runOnUIThread(() -> handleIntent(reintent, false, false, false, null, true, true), 200);
-            });
-            b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-            b.show();
-        } catch (Exception ignore) {
-        }
+        switchAndReopen(intent, tgAccount);
         return false;
     }
 
     /**
+     * Switches to {@code account} and re-handles {@code intent} on it. The re-open
+     * is posted a moment later so the account switch settles first.
+     */
+    private void switchAndReopen(Intent intent, int account) {
+        final Intent reintent = new Intent(intent);
+        reintent.putExtra("currentAccount", account);
+        switchToAccount(account, true);
+        AndroidUtilities.runOnUIThread(() -> handleIntent(reintent, false, false, false, null, true, true), 200);
+    }
+
+    /**
      * Routes a self-hosted OwpenGram invite/username link to the account that owns its
-     * host. If that account is already active, proceed; otherwise offer to switch to it
-     * and re-handle the link. Mirrors routeTelegramLinkToTelegramAccount.
+     * host. If that account is already active, proceed; otherwise switch to it and
+     * re-handle the link (same as the desktop client's owpg:// routing).
      */
     private boolean routeOwpengramLinkToOwpengramAccount(int owpengramAccount, Intent intent, int[] intentAccount, Browser.Progress progress) {
         if (owpengramAccount < 0 || owpengramAccount == intentAccount[0]) {
@@ -1322,22 +1319,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (progress != null) {
             progress.end();
         }
-        final OwpengramServer server = OwpengramServers.getServerForAccount(owpengramAccount);
-        final String name = (server != null && server.name != null) ? server.name : "OwpenGram";
-        final Intent reintent = new Intent(intent);
-        reintent.putExtra("currentAccount", owpengramAccount);
-        try {
-            AlertDialog.Builder b = new AlertDialog.Builder(this);
-            b.setTitle(LocaleController.getString(R.string.AppName));
-            b.setMessage("This link belongs to your " + name + " account. Switch to it to open the link?");
-            b.setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
-                switchToAccount(owpengramAccount, true);
-                AndroidUtilities.runOnUIThread(() -> handleIntent(reintent, false, false, false, null, true, true), 200);
-            });
-            b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-            b.show();
-        } catch (Exception ignore) {
-        }
+        switchAndReopen(intent, owpengramAccount);
         return false;
     }
 
