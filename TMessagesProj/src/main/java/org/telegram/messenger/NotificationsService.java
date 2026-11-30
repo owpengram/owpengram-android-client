@@ -19,9 +19,39 @@ import androidx.core.app.NotificationCompat;
 
 import org.telegram.ui.LaunchActivity;
 
+import java.util.Random;
+
 public class NotificationsService extends Service {
 
     public static final int NOTIFICATION_ID = 36;
+
+    // OwpenGram: the keep-alive notification shows one little face instead of
+    // a dry "Keep-Alive Service" title -- owls first (Owpi), then a few friends.
+    // A new one is picked every time the service starts.
+    private static final String[] FACES = new String[]{
+            "{O,o}",
+            "{o,O}",
+            "(◉Θ◉)",
+            "(ʘ‿ʘ)",
+            "(⊙v⊙)",
+            "(•ө•)",
+            "(◕ᴗ◕✿)",
+            "(｡◕‿◕｡)",
+            "(✿◠‿◠)",
+            "(≧◡≦)",
+            "•ᴗ•",
+            "(˘ω˘)",
+            "(=^･ω･^=)",
+            "ʕ•ᴥ•ʔ",
+            "(っ˘ڡ˘ς)",
+            "ヽ(•‿•)ノ",
+            "(～￣▽￣)～",
+            "¯\\_(ツ)_/¯",
+            "(つ✧ω✧)つ",
+            "( ˘▽˘)っ♨",
+    };
+
+    private static final Random random = new Random();
 
     @Override
     public void onCreate() {
@@ -49,8 +79,7 @@ public class NotificationsService extends Service {
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, NotificationsController.PUSH_SERVICE_NOTIFICATIONS_CHANNEL)
                 .setSmallIcon(R.drawable.notification)
-                .setContentTitle(LocaleController.getString(R.string.NotificationsService))
-                .setContentText(LocaleController.getString(R.string.NotificationsServiceInfo))
+                .setContentText(FACES[random.nextInt(FACES.length)])
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
