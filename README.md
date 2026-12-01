@@ -139,7 +139,8 @@ It builds the `:TMessagesProj_AppStandalone` flavour — the unrestricted,
 Firebase-free one that ships in Releases.
 
 The script also asks for the **release number** of the build — the N in the
-GitHub tag `ON` (for example `8` for `O8`). The in-app updater offers any
+GitHub tag `ON` (for example `10` for `O10`), or `N.M` for a minor release
+tagged `ON.M` (`10.1` for `O10.1`, ordered between `O10` and `O11`). The in-app updater offers any
 published release with a higher number. Leave it blank (or `0`) for a local
 build that never checks for updates. For scripted builds set the
 `OWPENGRAM_BUILD` environment variable and the question is skipped.
