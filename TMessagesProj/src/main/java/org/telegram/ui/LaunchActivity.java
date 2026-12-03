@@ -1110,18 +1110,18 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private BaseFragment getClientNotActivatedFragment() {
-        // Resuming a mid-login flow - server already chosen, continue where we left off
+        // Resuming a mid-login flow - server already configured, continue where we left off.
         if (LoginActivity.loadCurrentState(false, currentAccount).getInt("currentViewNum", 0) != 0) {
             return new LoginActivity();
         }
-        // Adding a second account - skip intro, show server picker directly
+        // No server chooser: all unauthenticated slots sign in to PearGram.
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (a != currentAccount && UserConfig.getInstance(a).isClientActivated()) {
                 return new ServerSelectFragment();
             }
         }
-        // Fresh install - show intro; server picker is triggered from "Start Messaging"
-        return new IntroActivity();
+        // Fresh install goes straight to PearGram connection, then the phone-entry screen.
+        return new ServerSelectFragment();
     }
 
     public FireworksOverlay getFireworksOverlay() {
@@ -1435,7 +1435,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 layersActionBarLayout.rebuildLogout();
                 rightActionBarLayout.rebuildLogout();
             }
-            presentFragment(new IntroActivity().setOnLogout());
+            presentFragment(new ServerSelectFragment());
         }
     }
 
