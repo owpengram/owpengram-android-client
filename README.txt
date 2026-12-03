@@ -1,12 +1,12 @@
-PearGram launcher icon assets generated from the supplied 1254x1254 JPG.
+PearGram default launcher icon patch.
 
-Copy all folders into the repository root, preserving paths. The pack includes:
-- adaptive foreground PNGs for mdpi through xxxhdpi;
-- matching legacy launcher PNGs for mdpi through xxxhdpi;
-- a mint background drawable matching the supplied image;
-- adaptive-icon XML with a monochrome layer;
-- 1024px square and transparent master images.
+Copy the TMessagesProj folder from this archive into the repository root, replacing
+files when prompted. This patch targets the actual default icon resources named
+by the Standalone manifest: @mipmap/ic_launcher, @mipmap/ic_launcher_round, and
+@mipmap/ic_launcher_foreground. The adaptive XML already points at the foreground
+and @color/ic_launcher_background.
 
-This updates the Standalone launcher icon only. The app display label (PearGram),
-splash screen, README text, and other in-app brand strings are separate source edits.
-Review the rounded mask on a device/emulator before publishing.
+The repository's main app label resource AppName is already PearGram; this pack
+only updates the default launcher icon and its background. Other alternate icon
+choices and visible OwpenGram copy are not changed. Build and install a test APK
+before publishing.
