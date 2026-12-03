@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -77,13 +78,19 @@ public class ServerSelectFragment extends BaseFragment {
     // When >= 0, this is the account slot to log into (add-account flow).
     // When -1, use currentAccount (first-launch flow).
     private final int loginAccount;
+    private final boolean autoConnect;
 
     public ServerSelectFragment() {
-        this.loginAccount = -1;
+        this(-1, true);
     }
 
     public ServerSelectFragment(int loginAccount) {
+        this(loginAccount, true);
+    }
+
+    public ServerSelectFragment(int loginAccount, boolean autoConnect) {
         this.loginAccount = loginAccount;
+        this.autoConnect = autoConnect;
     }
 
     private RecyclerListView listView;
@@ -109,6 +116,9 @@ public class ServerSelectFragment extends BaseFragment {
 
     @Override
     public boolean onFragmentCreate() {
+        if (autoConnect) {
+            return true;
+        }
         reloadServers();
         pingAll();
         OwpengramServers.addCustomServersChangedListener(customServersChangedListener);
@@ -129,8 +139,8 @@ public class ServerSelectFragment extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
-        actionBar.setTitle("Choose a server");
-        actionBar.setSubtitle("Pick where to sign in");
+        actionBar.setTitle(autoConnect ? "PearGram" : "Choose a server");
+        actionBar.setSubtitle(autoConnect ? "Connecting to your server" : "Pick where to sign in");
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -141,6 +151,33 @@ public class ServerSelectFragment extends BaseFragment {
         FrameLayout frame = new FrameLayout(context);
         frame.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         fragmentView = frame;
+
+        if (autoConnect) {
+            LinearLayout loading = new LinearLayout(context);
+            loading.setOrientation(LinearLayout.VERTICAL);
+            loading.setGravity(Gravity.CENTER);
+
+            ProgressBar progressBar = new ProgressBar(context);
+            loading.addView(progressBar, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            TextView status = new TextView(context);
+            status.setText("Connecting to PearGram…");
+            status.setTextSize(16);
+            status.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            status.setPadding(dp(24), dp(20), dp(24), 0);
+            loading.addView(status, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            frame.addView(loading, LayoutHelper.createFrame(
+                    LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            uiHandler.post(() -> {
+                if (!destroyed) {
+                    joinServer(OwpengramServers.owpengramServer());
+                }
+            });
+            return fragmentView;
+        }
 
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
@@ -281,9 +318,14 @@ public class ServerSelectFragment extends BaseFragment {
                 } else {
                     AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
                     b.setTitle("Server unreachable");
-                    b.setMessage("Couldn't reach " + server.name + " (" + server.host + ":" + server.port + "). Try to connect anyway?");
-                    b.setPositiveButton("Connect", (d, w) -> proceedJoin(server));
-                    b.setNegativeButton("Cancel", null);
+                    b.setMessage("Couldn't reach " + server.name + " (" + server.host + ":" + server.port + ").");
+                    if (autoConnect) {
+                        b.setPositiveButton("Retry", (d, w) -> joinServer(server));
+                        b.setNegativeButton("Connect anyway", (d, w) -> proceedJoin(server));
+                    } else {
+                        b.setPositiveButton("Connect", (d, w) -> proceedJoin(server));
+                        b.setNegativeButton("Cancel", null);
+                    }
                     showDialog(b.create());
                 }
             });
