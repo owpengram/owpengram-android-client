@@ -288,7 +288,7 @@ public class OwpengramServers {
             return true;
         }
         MessagesController mc = MessagesController.getInstance(accountNum);
-        return !mc.premiumLocked || !mc.starsLocked;
+        return !mc.config.premiumLocked.get() || !mc.config.starsLocked.get();
     }
 
     /**

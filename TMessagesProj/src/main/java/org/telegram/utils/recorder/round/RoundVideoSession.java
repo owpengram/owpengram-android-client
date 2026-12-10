@@ -16,6 +16,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import org.telegram.ui.Components.VideoPlayer;
 
 import java.io.File;
 import java.io.IOException;
@@ -219,6 +220,7 @@ public final class RoundVideoSession {
         private int videoBitrate;
         private long maximumDurationMs = DEFAULT_MAXIMUM_DURATION_MS;
         private boolean compositionEnabled = true;
+        private boolean appendOnlyOutput;
         private Listener listener;
         private OutputListener outputListener;
         private ScreenFlashController screenFlashController;
@@ -268,6 +270,17 @@ public final class RoundVideoSession {
         /** Enables the circular blur, dimming and Telegram overlays. */
         public @NonNull Builder setCompositionEnabled(boolean enabled) {
             compositionEnabled = enabled;
+            return this;
+        }
+
+        /**
+         * Makes every byte reported to the output listener final: the MP4 data is split into
+         * closed mdat boxes instead of one box whose header is patched when the file finishes.
+         * Needed only for an encrypted upload, which cannot re-send the first part; many small
+         * mdat boxes make streaming players read the whole file before they reach the moov box.
+         */
+        public @NonNull Builder setAppendOnlyOutput(boolean enabled) {
+            appendOnlyOutput = enabled;
             return this;
         }
 
@@ -517,6 +530,7 @@ public final class RoundVideoSession {
     private final CameraResolution requestedCameraResolution;
     private final FrameRate requestedFrameRate;
     private final boolean compositionEnabled;
+    private final boolean appendOnlyOutput;
     private final long maximumDurationMs;
 
     private State state = State.IDLE;
@@ -537,6 +551,8 @@ public final class RoundVideoSession {
     private boolean pauseAfterRecordingStarts;
     private boolean cameraStopPending;
     private boolean cleanupStarted;
+    /** The host released the session while FINISHING; resources go once the output completes. */
+    private boolean releaseAfterCompletion;
     private volatile boolean cancelRequested;
     private long recordedDurationMs;
     private long recordingStartedAtRealtimeMs;
@@ -588,6 +604,7 @@ public final class RoundVideoSession {
         requestedFrameRate = builder.frameRate;
         maximumDurationMs = builder.maximumDurationMs;
         compositionEnabled = builder.compositionEnabled;
+        appendOnlyOutput = builder.appendOnlyOutput;
         listener = builder.listener;
         outputListener = builder.outputListener;
         screenFlashController = builder.screenFlashController;
@@ -599,6 +616,7 @@ public final class RoundVideoSession {
                 + ", cameraMode=" + requestedCameraResolution
                 + ", fps=" + requestedFrameRate.getValue()
                 + ", composition=" + compositionEnabled
+                + ", appendOnlyOutput=" + appendOnlyOutput
                 + ", facing=" + requestedFacing
                 + ", maxDurationMs=" + maximumDurationMs);
         cameraController = new RoundVideoCameraController(
@@ -814,12 +832,24 @@ public final class RoundVideoSession {
         return true;
     }
 
-    /** Releases UI, camera and playback resources. Active recordings are cancelled. */
+    /**
+     * Releases UI, camera and playback resources. Active recordings are cancelled. A release
+     * while the final output is being produced keeps finishing detached from the host, so the
+     * completed output is still delivered, and releases the session right after that.
+     */
     @MainThread
     public void release() {
         requireMainThread();
         if (state == State.RELEASED) {
             if (!cleanupStarted) finishCancellation();
+            return;
+        }
+        if (state == State.FINISHING) {
+            if (releaseAfterCompletion) return;
+            releaseAfterCompletion = true;
+            diagnostics.log("release deferred: output is still finishing");
+            disableCameraEffects();
+            releasePlayer();
             return;
         }
         if (state != State.COMPLETED) {
@@ -942,7 +972,6 @@ public final class RoundVideoSession {
         notifyCapabilities();
         diagnostics.log("camera configured: facing=" + info.facing
                 + ", mode=" + info.cameraResolution
-                + ", preview=" + info.previewSize
                 + ", recording=" + info.recordingSize
                 + ", fps=" + info.frameRate.getValue()
                 + ", maxZoom=" + maximumZoomRatio
@@ -1032,7 +1061,7 @@ public final class RoundVideoSession {
         trimEndMs = recordedDurationMs;
         previewView.setSurfaceTextureListener(null);
         previewView.setTransform(identityPreviewTransform);
-        player = new ExoPlayer.Builder(context).build();
+        player = VideoPlayer.withSteadyPositionUpdates(new ExoPlayer.Builder(context)).build();
         player.setVideoTextureView(previewView);
         player.setMediaItem(MediaItem.fromUri(Uri.fromFile(previewFile)));
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
@@ -1318,6 +1347,7 @@ public final class RoundVideoSession {
                         hasAudio,
                         activeFrameRate == null ? FrameRate.FPS_30 : activeFrameRate
                 ));
+                if (releaseAfterCompletion) release();
             });
         });
     }
@@ -1336,6 +1366,7 @@ public final class RoundVideoSession {
                     file,
                     outputResolution.getSize(),
                     includeAudio,
+                    appendOnlyOutput,
                     diagnostics,
                     availableSize -> {
                         synchronized (outputLock) {

@@ -79,6 +79,27 @@ public final class WidgetSandboxTheme {
     }
 
     /**
+     * The theme of a bot's profile page (docs/sdk-v1.md §2.19): the palette a Mini App gets on this screen
+     * (BotWebViewSheet#makeThemeParams), the chat's text size, the screen's side inset.
+     */
+    public static String page(Theme.ResourcesProvider resourcesProvider) {
+        boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        try {
+            JSONObject theme = new JSONObject();
+            theme.put("colorScheme", dark ? "dark" : "light");
+            JSONObject params = org.telegram.ui.bots.BotWebViewSheet.makeThemeParams(resourcesProvider, true);
+            if (params != null) theme.put("params", params);
+            JSONObject text = textTokens();
+            text.put("padding", "8px 16px");
+            theme.put("text", text);
+            return theme.toString();
+        } catch (Exception e) {
+            FileLog.e(e);
+            return scheme(dark);
+        }
+    }
+
+    /**
      * What {@link #build} reads, hashed: a bubble compares it when drawn and passes the theme again when the
      * chat's theme, the night mode or the text size changed (`setTheme` on every change, §5.1).
      */
@@ -139,6 +160,19 @@ public final class WidgetSandboxTheme {
             n++;
         }
         return Color.argb(Color.alpha(bubble), r / n, g / n, b / n);
+    }
+
+    /**
+     * The one colour an outgoing bubble holding a widget is painted in when the theme's outgoing bubbles have a
+     * gradient (docs/sdk-v1.md §5.1): the `bg_color` passed, so that a widget's own background meets the bubble
+     * with no edge; selected, with the theme's selection overlay over it. Null: the theme's own bubble.
+     */
+    public static Integer solidOutBubble(Theme.ResourcesProvider resourcesProvider, boolean selected) {
+        if (gradientColor(GRADIENT[0], resourcesProvider) == 0) return null;
+        boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        int color = opaque(fill(resourcesProvider, true), dark);
+        if (selected) color = Theme.blendOver(color, Theme.getColor(Theme.key_chat_outBubbleGradientSelectedOverlay, resourcesProvider));
+        return color;
     }
 
     /** A gradient colour as MessageDrawable reads it: 0 when the theme has none (no default to fall back to). */
