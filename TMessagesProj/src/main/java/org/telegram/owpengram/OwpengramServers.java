@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.graphics.Bitmap;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
@@ -130,8 +131,9 @@ public class OwpengramServers {
 
     public static List<OwpengramServer> listServers() {
         List<OwpengramServer> result = new ArrayList<>();
-        result.add(telegramServer());
+        // OwpenGram first, Telegram second, then the user's own servers.
         result.add(owpengramServer());
+        result.add(telegramServer());
         result.addAll(loadCustomServers());
         return result;
     }
@@ -301,6 +303,38 @@ public class OwpengramServers {
         return s != null && s.isTelegram;
     }
 
+    // --- api_id / api_hash ---
+    //
+    // Our own Telegram api_id/api_hash go to official Telegram only. Any other
+    // server (ours or a third-party one) gets the public api_id/api_hash of
+    // upstream Telegram for Android, so a self-hosted server can't collect
+    // our credentials and reuse them. OwpenGram servers don't check api_hash
+    // and report api_id 4 as an Android client.
+    static final int SELF_HOSTED_API_ID = 4;
+    static final String SELF_HOSTED_API_HASH = "014b35b6184100b085b0d0572f9b5103";
+
+    /**
+     * Whether the account talks to official Telegram. An account with no
+     * stored server predates server selection and runs on tgnet's built-in
+     * Telegram data centers; an account whose stored server no longer exists
+     * keeps the custom server's config, so it is not Telegram.
+     */
+    private static boolean accountUsesTelegram(int accountNum) {
+        if (!hasServerForAccount(accountNum)) {
+            return true;
+        }
+        OwpengramServer s = getServerForAccount(accountNum);
+        return s != null && s.isTelegram;
+    }
+
+    public static int apiIdForAccount(int accountNum) {
+        return accountUsesTelegram(accountNum) ? BuildVars.APP_ID : SELF_HOSTED_API_ID;
+    }
+
+    public static String apiHashForAccount(int accountNum) {
+        return accountUsesTelegram(accountNum) ? BuildVars.APP_HASH : SELF_HOSTED_API_HASH;
+    }
+
     /**
      * Whether the account's current server uses email as the account identity
      * instead of a real phone number (help.getAppConfig `email_signup_enabled`,
@@ -380,7 +414,8 @@ public class OwpengramServers {
                 mainDc,
                 key,
                 fingerprint,
-                resetKeys);
+                resetKeys,
+                server.isTelegram ? BuildVars.APP_ID : SELF_HOSTED_API_ID);
     }
 
     /**

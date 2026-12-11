@@ -40,8 +40,8 @@ public class BuildVars {
         return minor != 0 ? (major + "." + minor) : String.valueOf(major);
     }
 
-    public static int APP_ID = 3893395;
-    public static String APP_HASH = "e2adbe11ee0f092ced6043c4e051fdda";
+    public static int APP_ID = 4; // placeholder: release builds patch in the real value from api_credentials
+    public static String APP_HASH = "014b35b6184100b085b0d0572f9b5103"; // placeholder (upstream public pair)
 
     // SafetyNet key for Google Identity SDK, set it to empty to disable
     public static String SAFETYNET_KEY = "AIzaSyDqt8P-7F7CPCseMkOiVRgb1LY8RN1bvH8";

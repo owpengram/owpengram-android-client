@@ -2081,8 +2081,14 @@ void ConnectionsManager::initDatacenters() {
     }
 }
 
-void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool isTelegram, uint32_t mainDcId, std::string pemKey, uint64_t fingerprint, bool resetKeys) {
-    scheduleTask([&, host, port, isTelegram, mainDcId, pemKey, fingerprint, resetKeys] {
+void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool isTelegram, uint32_t mainDcId, std::string pemKey, uint64_t fingerprint, bool resetKeys, int32_t apiId) {
+    scheduleTask([&, host, port, isTelegram, mainDcId, pemKey, fingerprint, resetKeys, apiId] {
+        // 0. OwpenGram: the api_id initConnection carries. Our own Telegram
+        //    api_id goes to official Telegram only; the Java side picks it
+        //    (OwpengramServers.apiIdForAccount).
+        if (apiId != 0) {
+            currentApiId = apiId;
+        }
         // 1. Per-instance RSA key. Cleared thread_local cache so the next handshake
         //    reloads it (Handshake::serverPublicKeys is shared across accounts).
         //    fingerprint == 0 means the caller doesn't know it (custom server with

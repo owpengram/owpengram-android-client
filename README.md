@@ -13,8 +13,8 @@ to use, and free from lock-in.
 
 > 🤖 **Available now for Android** — grab the APK from the
 > [Releases](https://github.com/owpengram/owpengram-android-client/releases)
-> tab. The web client is live at [web.owpengram.org](https://web.owpengram.org);
-> iOS is planned.
+> tab. The web client is live at [web.owpengram.org](https://web.owpengram.org),
+> and the iPhone client is in [owpengram-ios](https://github.com/owpengram/owpengram-ios/releases).
 
 > 🔗 Built on **MTProto API layer 233**, on top of Telegram for Android `v13.2.1`.
 
@@ -153,6 +153,7 @@ build that never checks for updates. For scripted builds set the
 
 - 🚀 [Server](https://github.com/owpengram/owpengram-server)
 - 💻 [Desktop client](https://github.com/owpengram/owpengram-desktop-client)
+- 📱 [iPhone client](https://github.com/owpengram/owpengram-ios)
 - 🌐 [Web client](https://github.com/owpengram/owpengram-web-client)
 - 🎁 [Gift packs](https://github.com/owpengram/owpengram-giftpacks)
 - 🏢 [GitHub organization](https://github.com/owpengram)
@@ -161,6 +162,10 @@ build that never checks for updates. For scripted builds set the
 
 - 📢 Channel: [@owpengram](https://t.me/owpengram)
 - 💬 Chat: [Join the discussion](https://t.me/+sVB6Ymv70jEwNTAy)
+- 𝕏 X: [@owpengram](https://x.com/owpengram)
+- ▶️ YouTube: [@owpengram](https://www.youtube.com/@owpengram)
+- 🎵 TikTok: [@owpengram](https://www.tiktok.com/@owpengram)
+- 🌍 Website: [owpengram.org](https://owpengram.org)
 
 ## 📄 License
 

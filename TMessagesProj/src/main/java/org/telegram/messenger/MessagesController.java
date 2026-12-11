@@ -36,6 +36,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
+
+import org.telegram.PhoneFormat.PhoneFormat;
 import android.util.Base64;
 import android.util.Pair;
 import android.util.SparseArray;
@@ -507,6 +509,10 @@ public class MessagesController extends BaseController implements NotificationCe
     // official Telegram network, and not other forks). Mirrors the desktop
     // OwpengramAccountHost gate on appConfig().get<bool>("owpengram").
     public boolean owpengramServer;
+    // OwpenGram: the email an email-signup account signed up with (app config
+    // owpengram_account_email). Such an account's phone is a random display
+    // number, so the account's own screens show this email instead.
+    public String owpengramAccountEmail = "";
     public int maxGroupCount;
     public int maxBroadcastCount = 100;
     public int maxMegagroupCount;
@@ -584,6 +590,17 @@ public class MessagesController extends BaseController implements NotificationCe
     public volatile boolean ignoreSetOnline;
     public int transcribeButtonPressed;
     public boolean emailSignupEnabled;
+
+    /**
+     * OwpenGram: how the account's own phone is shown -- its signup email on
+     * an email-signup account (see owpengramAccountEmail), else the number.
+     */
+    public String formatOwnPhone(TLRPC.User user) {
+        if (user != null && UserObject.isUserSelf(user) && !TextUtils.isEmpty(owpengramAccountEmail)) {
+            return owpengramAccountEmail;
+        }
+        return user == null || TextUtils.isEmpty(user.phone) ? "" : PhoneFormat.getInstance().format("+" + user.phone);
+    }
 
     public boolean starsPurchaseAvailable() {
         return !config.starsLocked.get();
@@ -1644,6 +1661,7 @@ public class MessagesController extends BaseController implements NotificationCe
         ratingDecay = mainPreferences.getInt("ratingDecay", 2419200);
         linkPrefix = mainPreferences.getString("linkPrefix", "t.me");
         owpengramServer = mainPreferences.getBoolean("owpengramServer", false);
+        owpengramAccountEmail = mainPreferences.getString("owpengramAccountEmail", "");
         loadUnreadOnlyFilters();
         callReceiveTimeout = mainPreferences.getInt("callReceiveTimeout", 20000);
         callRingTimeout = mainPreferences.getInt("callRingTimeout", 90000);
@@ -2579,6 +2597,7 @@ public class MessagesController extends BaseController implements NotificationCe
         int transcribeAudioTrialWeeklyNumber = 0;
         int transcribeAudioTrialCooldownUntil = 0;
         boolean sawOwpengram = false;
+        boolean sawAccountEmail = false;
 
         changed = config.apply(editor, object);
 
@@ -2594,6 +2613,19 @@ public class MessagesController extends BaseController implements NotificationCe
                         owpengramServer = val;
                         editor.putBoolean("owpengramServer", owpengramServer);
                         changed = true;
+                    }
+                    break;
+                }
+                case "owpengram_account_email": {
+                    if (value.value instanceof TLRPC.TL_jsonString) {
+                        sawAccountEmail = true;
+                        String email = ((TLRPC.TL_jsonString) value.value).value;
+                        if (email == null) email = "";
+                        if (!email.equals(owpengramAccountEmail)) {
+                            owpengramAccountEmail = email;
+                            editor.putString("owpengramAccountEmail", owpengramAccountEmail);
+                            changed = true;
+                        }
                     }
                     break;
                 }
@@ -3001,6 +3033,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     break;
                 }
             }
+        }
+
+        if (!sawAccountEmail && !TextUtils.isEmpty(owpengramAccountEmail)) {
+            owpengramAccountEmail = "";
+            editor.remove("owpengramAccountEmail");
+            changed = true;
         }
 
         // Clear the OwpenGram marker if the server stopped advertising it.
@@ -3563,6 +3601,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private void resetAppConfig() {
         emailSignupEnabled = false;
+        owpengramAccountEmail = "";
         ignoreRestrictionReasons = new HashSet<String>();
         mainPreferences.edit()
             .remove("ignoreRestrictionReasons")

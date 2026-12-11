@@ -14459,7 +14459,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
                         if (user != null && user.phone != null && user.phone.length() != 0) {
-                            value = PhoneFormat.getInstance().format("+" + user.phone);
+                            value = getMessagesController().formatOwnPhone(user);
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
