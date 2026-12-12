@@ -357,8 +357,13 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         mapTypeButton.setAdditionalXOffset(AndroidUtilities.dp(10));
         mapTypeButton.setAdditionalYOffset(-AndroidUtilities.dp(10));
         mapTypeButton.addSubItem(map_list_menu_map, R.drawable.msg_map, LocaleController.getString(R.string.Map), resourcesProvider);
-        mapTypeButton.addSubItem(map_list_menu_satellite, R.drawable.msg_satellite, LocaleController.getString(R.string.Satellite), resourcesProvider);
-        mapTypeButton.addSubItem(map_list_menu_hybrid, R.drawable.msg_hybrid, LocaleController.getString(R.string.Hybrid), resourcesProvider);
+        // OwpenGram: the OSM map has no satellite/hybrid tiles; with only "Map" left the button is hidden
+        if (ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_SATELLITE)) {
+            mapTypeButton.addSubItem(map_list_menu_satellite, R.drawable.msg_satellite, LocaleController.getString(R.string.Satellite), resourcesProvider);
+        }
+        if (ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_HYBRID)) {
+            mapTypeButton.addSubItem(map_list_menu_hybrid, R.drawable.msg_hybrid, LocaleController.getString(R.string.Hybrid), resourcesProvider);
+        }
         mapTypeButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
         Drawable drawable = Theme.createSimpleSelectorCircleDrawable(AndroidUtilities.dp(40), getThemedColor(Theme.key_location_actionBackground), getThemedColor(Theme.key_location_actionPressedBackground));
         ScaleStateListAnimator.apply(mapTypeButton);
@@ -367,6 +372,9 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         ThemeBind.selectorBackground(mapTypeButton, drawable, ThemeBind.of(Theme.key_location_actionBackground), ThemeBind.of(Theme.key_location_actionPressedBackground), resourcesProvider);
         mapTypeButton.setIcon(R.drawable.msg_map_type);
         mapViewClip.addView(mapTypeButton, LayoutHelper.createFrame(40, 40, Gravity.RIGHT | Gravity.TOP, 0, 12, 12, 0));
+        if (!ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_SATELLITE) && !ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_HYBRID)) {
+            mapTypeButton.setVisibility(View.GONE);
+        }
         mapTypeButton.setOnClickListener(v -> mapTypeButton.toggleSubMenu());
         mapTypeButton.setDelegate(id -> {
             if (map == null) {
@@ -601,7 +609,8 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         // under the list: the cards are over it
         addView(mapViewClip, indexOfChild(listView), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP));
 
-        mapView = ApplicationLoader.getMapsProvider().onCreateMapView(context);
+        // OwpenGram: the map of this account (its server's tiles)
+        mapView = ApplicationLoader.getMapsProvider().onCreateMapView(context, parentAlert.currentAccount);
         mapView.setOnDispatchTouchEventInterceptor((ev, origMethod) -> {
             MotionEvent eventToRecycle = null;
             if (yOffset != 0) {

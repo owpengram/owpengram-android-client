@@ -21,6 +21,7 @@ import android.app.AppOpsManager;
 import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.app.PictureInPictureParams;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
@@ -1883,6 +1884,10 @@ public class AndroidUtilities {
 
     public static boolean isMapsInstalled(BaseFragment fragment) {
         String pkg = ApplicationLoader.getMapsProvider().getMapsAppPackageName();
+        if (pkg == null) {
+            // OwpenGram: the in-app OSM map needs no maps app
+            return true;
+        }
         try {
             ApplicationLoader.applicationContext.getPackageManager().getApplicationInfo(pkg, 0);
             return true;
@@ -1903,6 +1908,30 @@ public class AndroidUtilities {
             builder.setNegativeButton(getString(R.string.Cancel), null);
             fragment.showDialog(builder.create());
             return false;
+        }
+    }
+
+    /**
+     * OwpenGram: "Open in Maps" for a point: any maps app (geo: URI, no Google Play services needed); with none
+     * installed, the point on openstreetmap.org in the browser.
+     */
+    public static void openGeoLocation(Activity activity, double lat, double lon) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon)));
+            return;
+        } catch (ActivityNotFoundException e) {
+            FileLog.e(e, false);
+        } catch (Exception e) {
+            FileLog.e(e);
+            return;
+        }
+        try {
+            Browser.openUrl(activity, String.format(Locale.US, "https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=17/%.6f/%.6f", lat, lon, lat, lon));
+        } catch (Exception e) {
+            FileLog.e(e);
         }
     }
 

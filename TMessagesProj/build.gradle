@@ -72,6 +72,9 @@ dependencies {
     compileOnly 'org.checkerframework:checker-qual:2.5.2'
     compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
 
+    // OwpenGram: the in-app map is OpenStreetMap (OSMMapsProvider). play-services-maps stays only for the unused
+    // GoogleMapsProvider (upstream file).
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
     implementation 'com.google.android.gms:play-services-maps:18.1.0'
     implementation 'com.google.android.gms:play-services-auth:20.4.0'
     implementation 'com.google.android.gms:play-services-vision:20.1.3'

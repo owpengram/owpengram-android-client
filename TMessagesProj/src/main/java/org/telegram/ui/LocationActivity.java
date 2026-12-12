@@ -205,6 +205,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
     /** A copy of the map's surface when the map is a GL surface, which the glass cannot capture. */
     @Nullable
     private MapGlassSnapshot mapSnapshot;
+    // OwpenGram: the map draws as a plain view (OSM), no texture or GL surface to copy
+    private boolean mapDrawsAsView;
     private final RectF captureRect = new RectF();
     private final Paint captureFillPaint = new Paint();
     /** From the end of the map's space in the list to the top edge of the list's sheet, which is drawn over the map. */
@@ -444,7 +446,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                     try {
                         double lat = messageObject.messageOwner.media.geo.lat;
                         double lon = messageObject.messageOwner.media.geo._long;
-                        getParentActivity().startActivity(new Intent(android.content.Intent.ACTION_VIEW, Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon)));
+                        // OwpenGram: any maps app, or openstreetmap.org without one
+                        AndroidUtilities.openGeoLocation(getParentActivity(), lat, lon);
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
@@ -462,8 +465,16 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         SimpleActionBarMenu menu = simpleActionBar.createMenu();
         mapTypeButton = menu.addItem(0, R.drawable.msg_map_type);
         mapTypeButton.addSubItem(map_list_menu_map, R.drawable.msg_map, getString(R.string.Map));
-        mapTypeButton.addSubItem(map_list_menu_satellite, R.drawable.msg_satellite, getString(R.string.Satellite));
-        mapTypeButton.addSubItem(map_list_menu_hybrid, R.drawable.msg_hybrid, getString(R.string.Hybrid));
+        // OwpenGram: the OSM map has no satellite/hybrid tiles; with only "Map" left the button is hidden
+        if (ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_SATELLITE)) {
+            mapTypeButton.addSubItem(map_list_menu_satellite, R.drawable.msg_satellite, getString(R.string.Satellite));
+        }
+        if (ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_HYBRID)) {
+            mapTypeButton.addSubItem(map_list_menu_hybrid, R.drawable.msg_hybrid, getString(R.string.Hybrid));
+        }
+        if (!ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_SATELLITE) && !ApplicationLoader.getMapsProvider().supportsMapType(IMapsProvider.MAP_TYPE_HYBRID)) {
+            mapTypeButton.setVisibility(View.GONE);
+        }
         mapTypeButton.setContentDescription(getString(R.string.AccDescrMoreOptions));
         if (chatLocation != null) {
             simpleActionBar.setTitle(getString(R.string.ChatLocation));
@@ -591,7 +602,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 try {
                     double lat = messageObject.messageOwner.media.geo.lat;
                     double lon = messageObject.messageOwner.media.geo._long;
-                    getParentActivity().startActivity(new Intent(android.content.Intent.ACTION_VIEW, Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon)));
+                    // OwpenGram: any maps app, or openstreetmap.org without one
+                    AndroidUtilities.openGeoLocation(getParentActivity(), lat, lon);
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
@@ -1052,8 +1064,11 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         // under the list: the list's sheet is frosted glass over the map
         frameLayout.addView(mapViewClip, frameLayout.indexOfChild(listView), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP));
 
-        mapView = ApplicationLoader.getMapsProvider().onCreateMapView(context);
+        // OwpenGram: the map of this account (its server's tiles)
+        mapView = ApplicationLoader.getMapsProvider().onCreateMapView(context, currentAccount);
         mapView.getView().setAlpha(0f);
+        // OwpenGram: a map drawn as a plain view (OSM) is captured again for the glass when it redraws
+        mapView.setOnRedrawListener(this::pokeMapSnapshot);
         mapView.setOnDispatchTouchEventInterceptor((ev, origMethod) -> {
             pokeMapSnapshot();
             MotionEvent eventToRecycle = null;
@@ -1378,6 +1393,17 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 canvas.translate(captureRect.left, captureRect.top);
                 mapTexture.draw(canvas);
                 canvas.restore();
+            } else if (mapDrawsAsView) {
+                // OwpenGram: the OSM map is a plain view, drawn into the capture as it is
+                captureRect.set(map.getX(), map.getY(), map.getX() + map.getWidth(), map.getY() + map.getHeight());
+                if (map.getAlpha() < 1f) {
+                    canvas.saveLayerAlpha(captureRect, (int) (255 * map.getAlpha()));
+                } else {
+                    canvas.save();
+                }
+                canvas.translate(map.getX(), map.getY());
+                map.draw(canvas);
+                canvas.restore();
             } else if (mapSnapshot != null) {
                 captureRect.set(map.getX(), map.getY(), map.getX() + map.getWidth(), map.getY() + map.getHeight());
                 mapSnapshot.draw(canvas, captureRect, map.getAlpha());
@@ -1428,6 +1454,10 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
      */
     private void pokeMapSnapshot() {
         if (mapSnapshot == null || mapView == null) {
+            return;
+        }
+        if (mapDrawsAsView) {
+            glassEngine.invalidate();
             return;
         }
         if ((mapTexture == null || !mapTexture.isAttachedToWindow()) && !mapSnapshot.hasSurface()) {
@@ -1489,9 +1519,15 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
     private void attachMapSurface() {
         final View map = mapView.getView();
         mapTexture = findChild(map, TextureView.class);
-        mapSnapshot.setSurface(mapTexture == null ? findChild(map, SurfaceView.class) : null);
+        final SurfaceView surface = mapTexture == null ? findChild(map, SurfaceView.class) : null;
+        mapSnapshot.setSurface(surface);
         if (mapTexture != null) {
             listenMapTexture();
+        }
+        // OwpenGram: a ready map with neither (OSM) draws as a view: not looked for again on every move
+        if (mapTexture == null && surface == null && this.map != null) {
+            mapDrawsAsView = true;
+            glassEngine.invalidate();
         }
         updateMapSnapshotRunning();
     }
@@ -1501,7 +1537,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             return;
         }
         final View map = mapView.getView();
-        mapSnapshot.setRunning(mapTexture == null && onResumeCalled && !isFinishing() && mapViewClip != null && mapViewClip.getVisibility() == View.VISIBLE
+        mapSnapshot.setRunning(mapTexture == null && !mapDrawsAsView && onResumeCalled && !isFinishing() && mapViewClip != null && mapViewClip.getVisibility() == View.VISIBLE
             && map.getParent() != null && map.getVisibility() == View.VISIBLE);
     }
 

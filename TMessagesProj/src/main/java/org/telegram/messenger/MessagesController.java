@@ -513,6 +513,10 @@ public class MessagesController extends BaseController implements NotificationCe
     // owpengram_account_email). Such an account's phone is a random display
     // number, so the account's own screens show this email instead.
     public String owpengramAccountEmail = "";
+    // OwpenGram: the map tiles of this account's server (app config owpengram_map_tile_url, a {z}/{x}/{y} URL
+    // template) and their attribution (owpengram_map_attribution). Empty: the public OSM tiles (OSMMapsProvider).
+    public String owpengramMapTileUrl = "";
+    public String owpengramMapAttribution = "";
     public int maxGroupCount;
     public int maxBroadcastCount = 100;
     public int maxMegagroupCount;
@@ -1662,6 +1666,8 @@ public class MessagesController extends BaseController implements NotificationCe
         linkPrefix = mainPreferences.getString("linkPrefix", "t.me");
         owpengramServer = mainPreferences.getBoolean("owpengramServer", false);
         owpengramAccountEmail = mainPreferences.getString("owpengramAccountEmail", "");
+        owpengramMapTileUrl = mainPreferences.getString("owpengramMapTileUrl", "");
+        owpengramMapAttribution = mainPreferences.getString("owpengramMapAttribution", "");
         loadUnreadOnlyFilters();
         callReceiveTimeout = mainPreferences.getInt("callReceiveTimeout", 20000);
         callRingTimeout = mainPreferences.getInt("callRingTimeout", 90000);
@@ -2598,6 +2604,8 @@ public class MessagesController extends BaseController implements NotificationCe
         int transcribeAudioTrialCooldownUntil = 0;
         boolean sawOwpengram = false;
         boolean sawAccountEmail = false;
+        boolean sawMapTileUrl = false;
+        boolean sawMapAttribution = false;
 
         changed = config.apply(editor, object);
 
@@ -2624,6 +2632,32 @@ public class MessagesController extends BaseController implements NotificationCe
                         if (!email.equals(owpengramAccountEmail)) {
                             owpengramAccountEmail = email;
                             editor.putString("owpengramAccountEmail", owpengramAccountEmail);
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
+                case "owpengram_map_tile_url": {
+                    if (value.value instanceof TLRPC.TL_jsonString) {
+                        sawMapTileUrl = true;
+                        String url = ((TLRPC.TL_jsonString) value.value).value;
+                        if (url == null) url = "";
+                        if (!url.equals(owpengramMapTileUrl)) {
+                            owpengramMapTileUrl = url;
+                            editor.putString("owpengramMapTileUrl", owpengramMapTileUrl);
+                            changed = true;
+                        }
+                    }
+                    break;
+                }
+                case "owpengram_map_attribution": {
+                    if (value.value instanceof TLRPC.TL_jsonString) {
+                        sawMapAttribution = true;
+                        String attribution = ((TLRPC.TL_jsonString) value.value).value;
+                        if (attribution == null) attribution = "";
+                        if (!attribution.equals(owpengramMapAttribution)) {
+                            owpengramMapAttribution = attribution;
+                            editor.putString("owpengramMapAttribution", owpengramMapAttribution);
                             changed = true;
                         }
                     }
@@ -3033,6 +3067,18 @@ public class MessagesController extends BaseController implements NotificationCe
                     break;
                 }
             }
+        }
+
+        // The server stopped sending its map keys: back to the public OSM tiles.
+        if (!sawMapTileUrl && !TextUtils.isEmpty(owpengramMapTileUrl)) {
+            owpengramMapTileUrl = "";
+            editor.remove("owpengramMapTileUrl");
+            changed = true;
+        }
+        if (!sawMapAttribution && !TextUtils.isEmpty(owpengramMapAttribution)) {
+            owpengramMapAttribution = "";
+            editor.remove("owpengramMapAttribution");
+            changed = true;
         }
 
         if (!sawAccountEmail && !TextUtils.isEmpty(owpengramAccountEmail)) {

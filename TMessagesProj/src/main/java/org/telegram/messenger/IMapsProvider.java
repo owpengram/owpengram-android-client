@@ -22,6 +22,14 @@ public interface IMapsProvider {
 
     void initializeMaps(Context context);
     IMapView onCreateMapView(Context context);
+    // OwpenGram: the map of an account's screen (the OSM map takes its tile URL from the account's server).
+    default IMapView onCreateMapView(Context context, int account) {
+        return onCreateMapView(context);
+    }
+    // OwpenGram: the OSM map has no satellite/hybrid tiles; the screens leave those choices out.
+    default boolean supportsMapType(int mapType) {
+        return true;
+    }
     IMarkerOptions onCreateMarkerOptions();
     ICircleOptions onCreateCircleOptions();
     ILatLngBoundsBuilder onCreateLatLngBoundsBuilder();
@@ -69,6 +77,9 @@ public interface IMapsProvider {
         void setOnLayoutListener(Runnable callback);
         default GLSurfaceView getGlSurfaceView() {
             return null;
+        }
+        // OwpenGram: a map drawn as a plain view (OSM) redrew (tiles loaded, camera moved); the glass over it captures again.
+        default void setOnRedrawListener(Runnable callback) {
         }
     }
 

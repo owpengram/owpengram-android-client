@@ -104,8 +104,9 @@ public class ApplicationLoader extends Application {
         return mapsProvider;
     }
 
+    // OwpenGram: OpenStreetMap (osmdroid). Google's map stays blank: the manifest key is Telegram's, for its package only.
     protected IMapsProvider onCreateMapsProvider() {
-        return new GoogleMapsProvider();
+        return new OSMMapsProvider();
     }
 
     public static PushListenerController.IPushListenerServiceProvider getPushProvider() {

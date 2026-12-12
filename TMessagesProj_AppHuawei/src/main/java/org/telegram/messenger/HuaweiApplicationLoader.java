@@ -31,12 +31,11 @@ public class HuaweiApplicationLoader extends ApplicationLoader {
         return new HuaweiLocationProvider();
     }
 
+    // OwpenGram: OpenStreetMap here too. Google's and Huawei's map keys (manifest, agconnect-services.json) are
+    // Telegram's and only work for its own package, so both maps stayed blank. HuaweiMapsProvider is unused.
     @Override
     protected IMapsProvider onCreateMapsProvider() {
-        if (PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices()) {
-            return new GoogleMapsProvider();
-        }
-        return new HuaweiMapsProvider();
+        return new OSMMapsProvider();
     }
 
     @Override
