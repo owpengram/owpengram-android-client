@@ -710,11 +710,11 @@ public class EmojiThemes {
 
             if (items.get(i).themeInfo != null && items.get(i).themeInfo.getKey().equals("Blue")) {
                 int accentId = items.get(i).accentId >= 0 ? items.get(i).accentId : items.get(i).themeInfo.currentAccentId;
-                if (accentId == 99) {
-                    items.get(i).patternBgColor = 0xffdbddbb;
-                    items.get(i).patternBgGradientColor1 = 0xff6ba587;
-                    items.get(i).patternBgGradientColor2 = 0xffd5d88d;
-                    items.get(i).patternBgGradientColor3 = 0xff88b884;
+                if (accentId == 99) { // OwpenGram: Daylight grid colours
+                    items.get(i).patternBgColor = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[0];
+                    items.get(i).patternBgGradientColor1 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[1];
+                    items.get(i).patternBgGradientColor2 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[2];
+                    items.get(i).patternBgGradientColor3 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[3];
                 }
             }
         }

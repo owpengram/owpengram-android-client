@@ -41,6 +41,9 @@ public final class WallpaperMaskStore {
     // The pattern of the default wallpaper is bundled with the app; many built-in accents refer to it by this slug.
     private static final String BUNDLED_PATTERN_SLUG = "fqv01SQemVIBAAAApND8LDRUhRU";
     private static final String BUNDLED_PATTERN_NAME = "r-default_pattern";
+    // OwpenGram: the default wallpaper's pattern is our grid (the server's "owpg-grid"), bundled too so it renders on any server
+    private static final String OWPENGRAM_PATTERN_SLUG = "owpg-grid";
+    private static final String OWPENGRAM_PATTERN_NAME = "r-owpg_grid_pattern";
     private static final String POSITIONS_COMMENT = "patterns = ";
     private static final SvgHelper.ScaleMode SCALE_MODE = SvgHelper.ScaleMode.ByWidth;
 
@@ -67,6 +70,9 @@ public final class WallpaperMaskStore {
         public static Key of(String slug, int width) {
             if (BUNDLED_PATTERN_SLUG.equals(slug)) {
                 return new Key(BUNDLED_PATTERN_NAME, width);
+            }
+            if (OWPENGRAM_PATTERN_SLUG.equals(slug)) { // OwpenGram
+                return new Key(OWPENGRAM_PATTERN_NAME, width);
             }
             return new Key("s-" + sanitize(slug), width);
         }
@@ -142,19 +148,26 @@ public final class WallpaperMaskStore {
     }
 
     public static boolean isBundled(String slug) {
-        return BUNDLED_PATTERN_SLUG.equals(slug);
+        return BUNDLED_PATTERN_SLUG.equals(slug) || OWPENGRAM_PATTERN_SLUG.equals(slug); // OwpenGram
     }
 
-    /** Mask of the bundled pattern: read from disk or rasterized from the app's resources. */
+    /** Mask of the default wallpaper's pattern: read from disk or rasterized from the app's resources. */
     @Nullable
     public static WallpaperBitmapHolder loadBundled() {
-        return loadOrCreate(Key.ofBundled(), () -> ApplicationLoader.applicationContext.getResources().openRawResource(R.raw.default_pattern));
+        return loadBundled(OWPENGRAM_PATTERN_SLUG); // OwpenGram
+    }
+
+    // OwpenGram: mask of a bundled pattern, ours or Telegram's
+    @Nullable
+    public static WallpaperBitmapHolder loadBundled(String slug) {
+        final int res = OWPENGRAM_PATTERN_SLUG.equals(slug) ? R.raw.owpg_grid_pattern : R.raw.default_pattern;
+        return loadOrCreate(Key.of(slug), () -> ApplicationLoader.applicationContext.getResources().openRawResource(res));
     }
 
     /** Screen sized mask of a pattern if it can be had without the network: from disk, or from resources for the bundled one. */
     @Nullable
     public static WallpaperBitmapHolder loadLocal(String slug) {
-        return isBundled(slug) ? loadBundled() : load(Key.of(slug));
+        return isBundled(slug) ? loadBundled(slug) : load(Key.of(slug));
     }
 
     /** Reads the mask from disk. Returns null when there is none; an unreadable file is removed. */

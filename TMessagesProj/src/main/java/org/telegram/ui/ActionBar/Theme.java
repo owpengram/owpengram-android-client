@@ -155,6 +155,22 @@ public class Theme {
     public static final String THEME_BACKGROUND_SLUG = "t";
     public static final String COLOR_BACKGROUND_SLUG = "c";
 
+    // OwpenGram: the built-in default chat background is the OwpenGram grid (brand/wallpapers, pattern grid.svg =
+    // res/raw/owpg_grid_pattern.svg), the server's gallery entries #01 Daylight grid (day) and #14 Night grid (night):
+    // same slug, wallpaper ids and document (8539481625598681626). Telegram's default pattern stays bundled for accents.
+    public static final String OWPENGRAM_DEFAULT_PATTERN_SLUG = "owpg-grid";
+    public static final long OWPENGRAM_DEFAULT_DAY_WALLPAPER_ID = 5757235374498098954L;
+    public static final long OWPENGRAM_DEFAULT_NIGHT_WALLPAPER_ID = 7894133401457027795L;
+    public static final int[] OWPENGRAM_DEFAULT_DAY_COLORS = {0xffa9cdfa, 0xffcfe3ff, 0xffe8f1ff, 0xff8fbaf5};
+    public static final int OWPENGRAM_DEFAULT_DAY_INTENSITY = 45;
+    public static final int[] OWPENGRAM_DEFAULT_NIGHT_COLORS = {0xff1e40af, 0xff2563eb, 0xff7db4ff, 0xff5b9dff};
+    public static final int OWPENGRAM_DEFAULT_NIGHT_INTENSITY = -55;
+
+    // OwpenGram: the server's own entry for the built-in default; the gallery shows the built-in one in its place
+    public static boolean owpengramIsDefaultWallpaper(TLRPC.WallPaper wallPaper) {
+        return wallPaper != null && OWPENGRAM_DEFAULT_PATTERN_SLUG.equals(wallPaper.slug) && (wallPaper.id == OWPENGRAM_DEFAULT_DAY_WALLPAPER_ID || wallPaper.id == OWPENGRAM_DEFAULT_NIGHT_WALLPAPER_ID);
+    }
+
     public static final int MSG_OUT_COLOR_BLACK = 0xff212121;
     public static final int MSG_OUT_COLOR_WHITE = 0xffffffff;
     public static final int default_shadow_color = ColorUtils.setAlphaComponent(Color.BLACK, 27);
@@ -1516,6 +1532,16 @@ public class Theme {
                         themeAccent.backgroundGradientOverrideColor2 = 0xff7874a7;
                         themeAccent.backgroundGradientOverrideColor3 = 0xff333258;
                     }
+                }
+                // OwpenGram: the default accent of the dark themes shows the Night grid instead of Telegram's pattern
+                if (isHome(themeAccent) && (name.equals("Dark Blue") || name.equals("Night"))) {
+                    themeAccent.patternSlug = OWPENGRAM_DEFAULT_PATTERN_SLUG;
+                    themeAccent.patternIntensity = OWPENGRAM_DEFAULT_NIGHT_INTENSITY / 100.0f;
+                    themeAccent.backgroundRotation = 0;
+                    themeAccent.backgroundOverrideColor = OWPENGRAM_DEFAULT_NIGHT_COLORS[0];
+                    themeAccent.backgroundGradientOverrideColor1 = OWPENGRAM_DEFAULT_NIGHT_COLORS[1];
+                    themeAccent.backgroundGradientOverrideColor2 = OWPENGRAM_DEFAULT_NIGHT_COLORS[2];
+                    themeAccent.backgroundGradientOverrideColor3 = OWPENGRAM_DEFAULT_NIGHT_COLORS[3];
                 }
                 themeAccentsMap.put(themeAccent.id, themeAccent);
                 themeAccents.add(themeAccent);
@@ -9467,7 +9493,8 @@ public class Theme {
     }
 
     public static Drawable createDefaultWallpaper(int w, int h) {
-        MotionBackgroundDrawable motionBackgroundDrawable = new MotionBackgroundDrawable(0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884, w != 0);
+        // OwpenGram: Daylight grid (brand/wallpapers #01) instead of Telegram's green doodles
+        MotionBackgroundDrawable motionBackgroundDrawable = new MotionBackgroundDrawable(OWPENGRAM_DEFAULT_DAY_COLORS[0], OWPENGRAM_DEFAULT_DAY_COLORS[1], OWPENGRAM_DEFAULT_DAY_COLORS[2], OWPENGRAM_DEFAULT_DAY_COLORS[3], w != 0);
         Bitmap patternBitmap = null;
         if (w <= 0 || h <= 0) {
             w = Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
@@ -9475,9 +9502,9 @@ public class Theme {
             patternBitmap = getDefaultPatternMask();
         }
         if (patternBitmap == null) {
-            patternBitmap = SvgHelper.getBitmap(R.raw.default_pattern, w, h, Color.BLACK, 1f, SvgHelper.ScaleMode.ByWidth);
+            patternBitmap = SvgHelper.getBitmap(R.raw.owpg_grid_pattern, w, h, Color.BLACK, 1f, SvgHelper.ScaleMode.ByWidth);
         }
-        motionBackgroundDrawable.setPatternBitmap(34, patternBitmap);
+        motionBackgroundDrawable.setPatternBitmap(OWPENGRAM_DEFAULT_DAY_INTENSITY, patternBitmap);
         motionBackgroundDrawable.setPatternColorFilter(motionBackgroundDrawable.getPatternColor());
         return motionBackgroundDrawable;
     }

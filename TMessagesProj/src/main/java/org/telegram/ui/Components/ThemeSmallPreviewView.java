@@ -335,8 +335,10 @@ public class ThemeSmallPreviewView extends FrameLayout implements NotificationCe
                     if (item.previewDrawable instanceof MotionBackgroundDrawable) {
                         ((MotionBackgroundDrawable) item.previewDrawable).setPatternBitmap(intensity);
                     }
+                    // OwpenGram: the default accents (no pattern of their own, or ours) show our grid
+                    final int patternRes = TextUtils.isEmpty(accent.patternSlug) || Theme.OWPENGRAM_DEFAULT_PATTERN_SLUG.equals(accent.patternSlug) ? R.raw.owpg_grid_pattern : R.raw.default_pattern;
                     ChatThemeController.chatThemeQueue.postRunnable(() -> {
-                        Bitmap bitmap = SvgHelper.getBitmap(R.raw.default_pattern, AndroidUtilities.dp(PATTERN_BITMAP_MAXWIDTH), AndroidUtilities.dp(PATTERN_BITMAP_MAXHEIGHT), Color.BLACK, AndroidUtilities.density);
+                        Bitmap bitmap = SvgHelper.getBitmap(patternRes, AndroidUtilities.dp(PATTERN_BITMAP_MAXWIDTH), AndroidUtilities.dp(PATTERN_BITMAP_MAXHEIGHT), Color.BLACK, AndroidUtilities.density);
                         AndroidUtilities.runOnUIThread(() -> {
                             if (item.previewDrawable instanceof MotionBackgroundDrawable) {
                                 MotionBackgroundDrawable motionBackgroundDrawable = (MotionBackgroundDrawable) item.previewDrawable;
@@ -559,7 +561,7 @@ public class ThemeSmallPreviewView extends FrameLayout implements NotificationCe
                     drawable = bitmapDrawable;
                 }
             } else if (!(chatThemeItem.chatTheme != null && chatThemeItem.chatTheme.isAnyStub())) {
-                drawable = new MotionBackgroundDrawable(0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884, true);
+                drawable = new MotionBackgroundDrawable(Theme.OWPENGRAM_DEFAULT_DAY_COLORS[0], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[1], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[2], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[3], true); // OwpenGram
             }
         }
 

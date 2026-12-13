@@ -152,7 +152,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
     private final static int delete = 4;
 
     private static final int[][] defaultColorsLight = new int[][]{
-            new int[]{0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884},
+            Theme.OWPENGRAM_DEFAULT_DAY_COLORS, // OwpenGram: was Telegram's default green
             new int[]{0xff8dc0eb, 0xffb9d1ea, 0xffc6b1ef, 0xffebd7ef},
             new int[]{0xff97beeb, 0xffb1e9ea, 0xffc6b1ef, 0xffefb7dc},
             new int[]{0xff8adbf2, 0xff888dec, 0xffe39fea, 0xff679ced},
@@ -1008,7 +1008,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
             ArrayList<TLRPC.WallPaper> wallPapersToDelete = null;
             for (int a = 0, N = arrayList.size(); a < N; a++) {
                 TLRPC.WallPaper wallPaper = arrayList.get(a);
-                if ("fqv01SQemVIBAAAApND8LDRUhRU".equals(wallPaper.slug)) {
+                if ("fqv01SQemVIBAAAApND8LDRUhRU".equals(wallPaper.slug) || Theme.owpengramIsDefaultWallpaper(wallPaper)) { // OwpenGram: the built-in default stands for it
                     continue;
                 }
                 if (wallPaper instanceof TLRPC.TL_wallPaper && !(wallPaper.document instanceof TLRPC.TL_documentEmpty)) {
@@ -1105,7 +1105,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                 }
                 for (int a = 0, N = res.wallpapers.size(); a < N; a++) {
                     TLRPC.WallPaper wallPaper = res.wallpapers.get(a);
-                    if ("fqv01SQemVIBAAAApND8LDRUhRU".equals(wallPaper.slug)) {
+                    if ("fqv01SQemVIBAAAApND8LDRUhRU".equals(wallPaper.slug) || Theme.owpengramIsDefaultWallpaper(wallPaper)) { // OwpenGram: the built-in default stands for it
                         continue;
                     }
                     if (wallPaper instanceof TLRPC.TL_wallPaper && !(wallPaper.document instanceof TLRPC.TL_documentEmpty)) {
@@ -1164,8 +1164,9 @@ public class WallpapersListActivity extends BaseFragment implements Notification
             addedFileWallpaper = null;
         }
         if (catsWallpaper == null) {
-            catsWallpaper = new ColorWallpaper(Theme.DEFAULT_BACKGROUND_SLUG, 0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884);
-            catsWallpaper.intensity = 0.34f;
+            // OwpenGram: the built-in default is the Daylight grid
+            catsWallpaper = new ColorWallpaper(Theme.DEFAULT_BACKGROUND_SLUG, Theme.OWPENGRAM_DEFAULT_DAY_COLORS[0], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[1], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[2], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[3]);
+            catsWallpaper.intensity = Theme.OWPENGRAM_DEFAULT_DAY_INTENSITY / 100.0f;
             //catsWallpaper.slug = "fqv01SQemVIBAAAApND8LDRUhRU";
         } else {
             wallPapers.remove(catsWallpaper);

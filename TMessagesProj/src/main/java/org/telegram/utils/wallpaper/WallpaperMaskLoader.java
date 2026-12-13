@@ -118,7 +118,7 @@ public final class WallpaperMaskLoader implements NotificationCenter.Notificatio
 
         final Job finalJob = job;
         queue.postRunnable(() -> {
-            final WallpaperBitmapHolder holder = WallpaperMaskStore.isBundled(slug) ? WallpaperMaskStore.loadBundled() : WallpaperMaskStore.load(key);
+            final WallpaperBitmapHolder holder = WallpaperMaskStore.isBundled(slug) ? WallpaperMaskStore.loadBundled(slug) : WallpaperMaskStore.load(key);
             AndroidUtilities.runOnUIThread(() -> {
                 if (holder != null) {
                     finish(finalJob, holder);
