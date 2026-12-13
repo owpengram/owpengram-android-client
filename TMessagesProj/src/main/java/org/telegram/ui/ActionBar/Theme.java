@@ -93,6 +93,7 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.owpengram.OwpengramWallpapers;
 import org.telegram.messenger.time.SunDate;
 import org.telegram.utils.wallpaper.WallpaperBitmapHolder;
 import org.telegram.utils.wallpaper.WallpaperFiles;
@@ -935,12 +936,15 @@ public class Theme {
         public float uploadingProgress;
         public ArrayList<Integer> requestIds;
         public TLRPC.WallPaper prevUserWallpaper;
+        // OwpenGram: the account whose override this is (-1: the account the wallpapers are loaded for)
+        public int owpengramAccount = -1;
 
         public OverrideWallpaperInfo() {
 
         }
 
         public OverrideWallpaperInfo(OverrideWallpaperInfo info, ThemeInfo themeInfo, ThemeAccent accent) {
+            owpengramAccount = info.owpengramAccount; // OwpenGram
             slug = info.slug;
             color = info.color;
             gradientColor1 = info.gradientColor1;
@@ -1002,10 +1006,12 @@ public class Theme {
         }
 
         private String getKey() {
+            // OwpenGram: per-account override key
+            final String suffix = OwpengramWallpapers.keySuffix(owpengramAccount >= 0 ? owpengramAccount : owpengramWallpaperAccount);
             if (parentAccent != null) {
-                return parentTheme.name + "_" + parentAccent.id + "_owp";
+                return parentTheme.name + "_" + parentAccent.id + "_owp" + suffix;
             } else {
-                return parentTheme.name + "_owp";
+                return parentTheme.name + "_owp" + suffix;
             }
         }
 
@@ -1037,8 +1043,9 @@ public class Theme {
             String key = getKey();
             SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
             themeConfig.edit().remove(key).commit();
-            WallpaperFiles.userPicture(fileName).delete();
-            WallpaperFiles.userPicture(originalFileName).delete();
+            // OwpenGram: another account may still use the same picture
+            OwpengramWallpapers.deletePictureIfUnused(themeConfig, fileName);
+            OwpengramWallpapers.deletePictureIfUnused(themeConfig, originalFileName);
         }
     }
 
@@ -1174,13 +1181,14 @@ public class Theme {
         }
 
         private void loadWallpapers(SharedPreferences sharedPreferences) {
+            final String suffix = OwpengramWallpapers.keySuffix(owpengramWallpaperAccount); // OwpenGram: per-account override key
             if (themeAccents != null && !themeAccents.isEmpty()) {
                 for (int a = 0, N = themeAccents.size(); a < N; a++) {
                     ThemeAccent accent = themeAccents.get(a);
-                    loadOverrideWallpaper(sharedPreferences, accent, name + "_" + accent.id + "_owp");
+                    loadOverrideWallpaper(sharedPreferences, accent, name + "_" + accent.id + "_owp" + suffix);
                 }
             } else {
-                loadOverrideWallpaper(sharedPreferences, null, name + "_owp");
+                loadOverrideWallpaper(sharedPreferences, null, name + "_owp" + suffix);
             }
         }
 
@@ -1203,6 +1211,7 @@ public class Theme {
                 wallpaperInfo.isBlurred = object.getBoolean("wBlur");
                 wallpaperInfo.isMotion = object.getBoolean("wMotion");
                 wallpaperInfo.intensity = (float) object.getDouble("pIntensity");
+                wallpaperInfo.owpengramAccount = owpengramWallpaperAccount; // OwpenGram
                 wallpaperInfo.parentTheme = this;
                 wallpaperInfo.parentAccent = accent;
                 if (accent != null) {
@@ -1232,6 +1241,7 @@ public class Theme {
             if (info != null) {
                 info.parentAccent = accent;
                 info.parentTheme = this;
+                info.owpengramAccount = owpengramWallpaperAccount; // OwpenGram: saved for the account it is shown for
                 info.save();
             }
             overrideWallpaper = info;
@@ -1977,6 +1987,8 @@ public class Theme {
     private static boolean changingWallpaper;
     private static boolean hasPreviousTheme;
     private static boolean isApplyingAccent;
+    // OwpenGram: the account whose default chat wallpapers (theme/accent overrides) are loaded
+    private static int owpengramWallpaperAccount;
     private static boolean switchingNightTheme;
     private static boolean isInNigthMode;
     private static int previousPhase;
@@ -3688,6 +3700,9 @@ public class Theme {
         currentColors = new SparseIntArray();
 
         SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+        // OwpenGram: the default chat wallpaper is per account
+        OwpengramWallpapers.migrate(themeConfig);
+        owpengramWallpaperAccount = OwpengramWallpapers.selectedAccount();
 
         ThemeInfo themeInfo = new ThemeInfo();
         themeInfo.name = "Blue";
@@ -9089,6 +9104,45 @@ public class Theme {
 
     public static boolean isCustomTheme() {
         return isCustomTheme;
+    }
+
+    // OwpenGram: the default chat wallpaper (theme/accent override) is per account. Loads the overrides of
+    // `account` into every theme and accent and redraws the wallpaper; a no-op when they are already loaded.
+    public static void owpengramApplyAccountWallpaper(int account) {
+        if (account < 0 || account >= UserConfig.MAX_ACCOUNT_COUNT || account == owpengramWallpaperAccount || themes == null) {
+            return;
+        }
+        owpengramWallpaperAccount = account;
+        owpengramReloadAccountWallpapers();
+    }
+
+    // OwpenGram: on logout the account's overrides are removed, so the next account in that slot starts from the default
+    public static void owpengramClearAccountWallpapers(int account) {
+        OwpengramWallpapers.clearAccount(ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE), account);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (account == owpengramWallpaperAccount) {
+                owpengramReloadAccountWallpapers();
+            }
+        });
+    }
+
+    private static void owpengramReloadAccountWallpapers() {
+        SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+        for (int a = 0, N = themes.size(); a < N; a++) {
+            ThemeInfo info = themes.get(a);
+            info.overrideWallpaper = null;
+            if (info.themeAccents != null) {
+                for (int b = 0, M = info.themeAccents.size(); b < M; b++) {
+                    info.themeAccents.get(b).overrideWallpaper = null;
+                }
+            }
+            info.loadWallpapers(themeConfig);
+            ThemeAccent accent = info.getAccent(false);
+            if (accent != null) {
+                info.overrideWallpaper = accent.overrideWallpaper;
+            }
+        }
+        reloadWallpaper(true);
     }
 
     public static void reloadWallpaper(boolean async) {

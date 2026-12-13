@@ -2745,6 +2745,8 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 if (Theme.THEME_BACKGROUND_SLUG.equals(wallpaperInfo.slug)) {
                     wallpaperInfo = null;
                 }
+                // OwpenGram: store it for the account that installed it on its server (a no-op when that is the shown one)
+                Theme.owpengramApplyAccountWallpaper(currentAccount);
                 Theme.getActiveTheme().setOverrideWallpaper(wallpaperInfo);
                 Theme.reloadWallpaper(true);
                 if (!sameFile) {
