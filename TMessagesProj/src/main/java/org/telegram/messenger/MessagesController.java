@@ -14459,7 +14459,6 @@ public class MessagesController extends BaseController implements NotificationCe
         FeedReports.loggedOut(currentAccount);
         SharedPrefsHelper.cleanupAccount(currentAccount);
         org.telegram.owpengram.OwpengramServers.clearServerForAccount(currentAccount);
-        Theme.owpengramClearAccountWallpapers(currentAccount); // OwpenGram: per-account chat wallpaper
 
         boolean shouldHandle = true;
         ArrayList<NotificationCenter.NotificationCenterDelegate> observers = getNotificationCenter().getObservers(NotificationCenter.appDidLogout);
