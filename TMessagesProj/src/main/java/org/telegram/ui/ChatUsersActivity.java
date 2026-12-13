@@ -534,7 +534,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         } else if (type == TYPE_ADMIN) {
             if (!transfer && ChatObject.isChannel(currentChat) && currentChat.megagroup && !currentChat.gigagroup && (info == null || info.participants_count <= 200 || !isChannel && info.can_set_stickers)) {
 //                recentActionsRow = rowCount++;
-                if (ChatObject.hasAdminRights(currentChat)) {
+                // OwpenGram: a server with no anti-spam engine sends
+                // telegram_antispam_group_size_min >= 1e9 -- hide the switch.
+                if (ChatObject.hasAdminRights(currentChat) && getMessagesController().config.telegramAntispamGroupSizeMin.get() < 1000000000) {
                     antiSpamRow = rowCount++;
                     antiSpamInfoRow = rowCount++;
                 } else {
