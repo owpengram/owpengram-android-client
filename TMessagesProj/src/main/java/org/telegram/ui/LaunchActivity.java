@@ -1477,6 +1477,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private NotificationCenter.ObserversGroup globalObserversGroup;
 
     private void checkCurrentAccount() {
+        Theme.owpengramCheckServerDefaults(); // OwpenGram: lists and "default" follow the active account's server
         if (currentAccount == UserConfig.selectedAccount && observersGroup != null) {
             return;
         }
@@ -7484,6 +7485,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
             Theme.checkAutoNightThemeConditions();
         }
+        Theme.owpengramCheckServerDefaults(); // OwpenGram: the account may have changed elsewhere
         LocationController.onAppResumed();
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));

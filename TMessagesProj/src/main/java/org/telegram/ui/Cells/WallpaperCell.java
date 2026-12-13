@@ -189,7 +189,7 @@ public class WallpaperCell extends FrameLayout implements Theme.Colorable {
                     }
                     if (Theme.DEFAULT_BACKGROUND_SLUG.equals(wallPaper.slug)) {
                         if (wallPaper.defaultCache == null) {
-                            wallPaper.defaultCache = SvgHelper.getBitmap(R.raw.owpg_grid_pattern, 100, 180, Color.BLACK); // OwpenGram
+                            wallPaper.defaultCache = SvgHelper.getBitmap(Theme.defaultPatternRes(), 100, 180, Color.BLACK); // OwpenGram: the active server's default
                         }
                         imageView.setImageBitmap(wallPaper.defaultCache);
                         imageView.getImageReceiver().setAlpha(Math.abs(wallPaper.intensity));

@@ -152,7 +152,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
     private final static int delete = 4;
 
     private static final int[][] defaultColorsLight = new int[][]{
-            Theme.OWPENGRAM_DEFAULT_DAY_COLORS, // OwpenGram: was Telegram's default green
+            new int[]{0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884}, // OwpenGram: replaced by the active server's default in fillDefaultColors
             new int[]{0xff8dc0eb, 0xffb9d1ea, 0xffc6b1ef, 0xffebd7ef},
             new int[]{0xff97beeb, 0xffb1e9ea, 0xffc6b1ef, 0xffefb7dc},
             new int[]{0xff8adbf2, 0xff888dec, 0xffe39fea, 0xff679ced},
@@ -448,7 +448,10 @@ public class WallpapersListActivity extends BaseFragment implements Notification
         boolean darkTheme = isDark;
         int[][] defaultColors = darkTheme ? defaultColorsDark : defaultColorsLight;
         for (int a = 0; a < defaultColors.length; a++) {
-            if (defaultColors[a].length == 1) {
+            if (a == 0 && !darkTheme) { // OwpenGram: the active server's default colours (Daylight grid or Telegram's green)
+                final int[] colors = Theme.defaultDayColors();
+                wallPapers.add(new ColorWallpaper(Theme.COLOR_BACKGROUND_SLUG, colors[0], colors[1], colors[2], colors[3]));
+            } else if (defaultColors[a].length == 1) {
                 wallPapers.add(new ColorWallpaper(Theme.COLOR_BACKGROUND_SLUG, defaultColors[a][0], 0, 45));
             } else {
                 wallPapers.add(new ColorWallpaper(Theme.COLOR_BACKGROUND_SLUG, defaultColors[a][0], defaultColors[a][1], defaultColors[a][2], defaultColors[a][3]));
@@ -1165,8 +1168,9 @@ public class WallpapersListActivity extends BaseFragment implements Notification
         }
         if (catsWallpaper == null) {
             // OwpenGram: the built-in default is the Daylight grid
-            catsWallpaper = new ColorWallpaper(Theme.DEFAULT_BACKGROUND_SLUG, Theme.OWPENGRAM_DEFAULT_DAY_COLORS[0], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[1], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[2], Theme.OWPENGRAM_DEFAULT_DAY_COLORS[3]);
-            catsWallpaper.intensity = Theme.OWPENGRAM_DEFAULT_DAY_INTENSITY / 100.0f;
+            final int[] defaultColors = Theme.defaultDayColors(); // OwpenGram: the active server's default
+            catsWallpaper = new ColorWallpaper(Theme.DEFAULT_BACKGROUND_SLUG, defaultColors[0], defaultColors[1], defaultColors[2], defaultColors[3]);
+            catsWallpaper.intensity = Theme.defaultDayIntensity() / 100.0f;
             //catsWallpaper.slug = "fqv01SQemVIBAAAApND8LDRUhRU";
         } else {
             wallPapers.remove(catsWallpaper);

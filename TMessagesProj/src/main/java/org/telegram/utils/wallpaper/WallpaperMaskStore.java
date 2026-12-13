@@ -154,7 +154,7 @@ public final class WallpaperMaskStore {
     /** Mask of the default wallpaper's pattern: read from disk or rasterized from the app's resources. */
     @Nullable
     public static WallpaperBitmapHolder loadBundled() {
-        return loadBundled(OWPENGRAM_PATTERN_SLUG); // OwpenGram
+        return loadBundled(org.telegram.ui.ActionBar.Theme.owpengramGridDefault() ? OWPENGRAM_PATTERN_SLUG : BUNDLED_PATTERN_SLUG); // OwpenGram: the active server's default
     }
 
     // OwpenGram: mask of a bundled pattern, ours or Telegram's

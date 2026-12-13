@@ -588,7 +588,7 @@ public class EmojiThemes {
         }
         Bitmap bitmap = ChatThemeController.getInstance(currentAccount).getWallpaperThumbBitmap(themeId);
         if (bitmap == null) {
-            bitmap = WallpaperImageStore.load(WallpaperImageStore.thumbName(themeId));
+            bitmap = WallpaperImageStore.load(WallpaperImageStore.thumbName(currentAccount, themeId)); // OwpenGram: per server
         }
         if (bitmap != null) {
             if (callback != null) {
@@ -622,7 +622,7 @@ public class EmojiThemes {
                     callback.onComplete(new Pair<>(themeId, resultBitmap));
                 }
                 final Bitmap saveBitmap = resultBitmap;
-                Utilities.globalQueue.postRunnable(() -> WallpaperImageStore.save(WallpaperImageStore.thumbName(themeId), saveBitmap));
+                Utilities.globalQueue.postRunnable(() -> WallpaperImageStore.save(WallpaperImageStore.thumbName(currentAccount, themeId), saveBitmap));
             } else {
                 if (callback != null) {
                     callback.onComplete(null);
@@ -648,7 +648,7 @@ public class EmojiThemes {
         if (wallPaper.pattern) {
             return WallpaperMaskStore.contains(WallpaperMaskStore.Key.of(WallpaperMaskLoader.getPatternName(wallPaper)));
         }
-        return WallpaperImageStore.contains(WallpaperImageStore.photoName(wallPaper.id));
+        return WallpaperImageStore.contains(WallpaperImageStore.photoName(currentAccount, wallPaper.id)); // OwpenGram: per server
     }
 
     public static Theme.ThemeInfo getDefaultThemeInfo(boolean isDark) {
@@ -710,11 +710,12 @@ public class EmojiThemes {
 
             if (items.get(i).themeInfo != null && items.get(i).themeInfo.getKey().equals("Blue")) {
                 int accentId = items.get(i).accentId >= 0 ? items.get(i).accentId : items.get(i).themeInfo.currentAccentId;
-                if (accentId == 99) { // OwpenGram: Daylight grid colours
-                    items.get(i).patternBgColor = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[0];
-                    items.get(i).patternBgGradientColor1 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[1];
-                    items.get(i).patternBgGradientColor2 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[2];
-                    items.get(i).patternBgGradientColor3 = Theme.OWPENGRAM_DEFAULT_DAY_COLORS[3];
+                if (accentId == 99) { // OwpenGram: the active server's default colours (Daylight grid or Telegram's)
+                    final int[] defaultColors = Theme.defaultDayColors();
+                    items.get(i).patternBgColor = defaultColors[0];
+                    items.get(i).patternBgGradientColor1 = defaultColors[1];
+                    items.get(i).patternBgGradientColor2 = defaultColors[2];
+                    items.get(i).patternBgGradientColor3 = defaultColors[3];
                 }
             }
         }

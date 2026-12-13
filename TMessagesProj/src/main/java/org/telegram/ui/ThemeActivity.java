@@ -728,6 +728,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     continue;
                 }
             }
+            // OwpenGram: a cloud theme of another server is not listed (the applied one stays)
+            if (!Theme.owpengramListedFor(currentAccount, themeInfo.info, themeInfo.account, themeInfo == Theme.getCurrentTheme() || themeInfo == Theme.getCurrentNightTheme())) {
+                continue;
+            }
             if (themeInfo.pathToFile != null) {
                 darkThemes.add(themeInfo);
             } else {
@@ -2100,6 +2104,14 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         public void notifyDataSetChanged() {
             currentTheme = currentType == THEME_TYPE_NIGHT ? Theme.getCurrentNightTheme() : Theme.getCurrentTheme();
             themeAccents = new ArrayList<>(currentTheme.themeAccents);
+            // OwpenGram: accents of another server's cloud themes are not listed (the applied one stays)
+            final Theme.ThemeAccent applied = currentTheme.getAccent(false);
+            for (int a = themeAccents.size() - 1; a >= 0; a--) {
+                final Theme.ThemeAccent accent = themeAccents.get(a);
+                if (!Theme.owpengramListedFor(currentAccount, accent.info, accent.account, accent == applied)) {
+                    themeAccents.remove(a);
+                }
+            }
             super.notifyDataSetChanged();
         }
 

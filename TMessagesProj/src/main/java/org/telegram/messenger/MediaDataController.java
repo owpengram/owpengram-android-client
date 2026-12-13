@@ -9679,9 +9679,30 @@ public class MediaDataController extends BaseController {
         }
     }
 
+    // OwpenGram: the 🏠 item shows the built-in default of the active account's server; rebuilt when that changes
+    public void owpengramRefreshHomePreviewTheme() {
+        if (defaultEmojiThemes.isEmpty()) {
+            return;
+        }
+        final ChatThemeBottomSheet.ChatThemeItem home = new ChatThemeBottomSheet.ChatThemeItem(EmojiThemes.createHomePreviewTheme(currentAccount));
+        ChatThemeController.chatThemeQueue.postRunnable(() -> {
+            home.chatTheme.loadPreviewColors(currentAccount);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (!defaultEmojiThemes.isEmpty() && "\uD83C\uDFE0".equals(defaultEmojiThemes.get(0).chatTheme.getEmoticon())) {
+                    defaultEmojiThemes.set(0, home);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.emojiPreviewThemesChanged);
+                }
+            });
+        });
+    }
+
     public void loadEmojiThemes() {
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("emojithemes_config_" + currentAccount, Context.MODE_PRIVATE);
         int count = preferences.getInt("count", 0);
+        // OwpenGram: the cache is per account slot; a list saved for another server (the slot was reused) is not shown
+        if (!org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(currentAccount).equals(preferences.getString("owpgScope", ""))) {
+            count = 0;
+        }
         ArrayList<ChatThemeBottomSheet.ChatThemeItem> previewItems = new ArrayList<>();
         previewItems.add(new ChatThemeBottomSheet.ChatThemeItem(EmojiThemes.createHomePreviewTheme(currentAccount)));
         for (int i = 0; i < count; ++i) {
@@ -9718,6 +9739,7 @@ public class MediaDataController extends BaseController {
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("emojithemes_config_" + currentAccount, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = preferences.edit();
         editor.putInt("count", emojiPreviewThemes.size());
+        editor.putString("owpgScope", org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(currentAccount)); // OwpenGram
         for (int i = 0; i < emojiPreviewThemes.size(); ++i) {
             TLRPC.TL_theme tlChatTheme = emojiPreviewThemes.get(i);
             SerializedData data = new SerializedData(tlChatTheme.getObjectSize());

@@ -58,7 +58,9 @@ public class ChatThemeController extends BaseController {
         themesHash = 0;
         lastReloadTimeMs = 0;
         final long userId = getUserConfig().getClientUserId();
-        if (userId != 0 && preferences.getLong("userId", 0) != userId) {
+        // OwpenGram: user ids repeat across servers, so a cache of another server is dropped too
+        final String owpgScope = org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(currentAccount);
+        if (userId != 0 && (preferences.getLong("userId", 0) != userId || !owpgScope.equals(preferences.getString("owpgScope", "")))) {
             // the cache belongs to the account slot, not to the user: themes saved for another user carry
             // documents with that user's access hashes, which cannot be downloaded by this one
             preferences.edit().clear().apply();
@@ -128,6 +130,7 @@ public class ChatThemeController extends BaseController {
                     SharedPreferences.Editor editor = getSharedPreferences().edit();
                     editor.clear();
                     editor.putLong("userId", getUserConfig().getClientUserId());
+                    editor.putString("owpgScope", org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(currentAccount)); // OwpenGram
                     editor.putLong("hash", themesHash);
                     editor.putLong("lastReload", lastReloadTimeMs);
                     editor.putInt("count", resp.themes.size());
@@ -428,7 +431,7 @@ public class ChatThemeController extends BaseController {
             return;
         }
         final Bitmap bitmap = wallpaper.bitmap;
-        chatThemeQueue.postRunnable(() -> WallpaperImageStore.save(WallpaperImageStore.photoName(wallpaperId), bitmap));
+        chatThemeQueue.postRunnable(() -> WallpaperImageStore.save(WallpaperImageStore.photoName(currentAccount, wallpaperId), bitmap));
     }
 
     public void loadWallpaperBitmap(long wallpaperId, int mode, Utilities.Callback<WallpaperBitmapHolder> callback) {
@@ -437,7 +440,7 @@ public class ChatThemeController extends BaseController {
             return;
         }
         chatThemeQueue.postRunnable(() -> {
-            final Bitmap bitmap = WallpaperImageStore.load(WallpaperImageStore.photoName(wallpaperId));
+            final Bitmap bitmap = WallpaperImageStore.load(WallpaperImageStore.photoName(currentAccount, wallpaperId));
             AndroidUtilities.runOnUIThread(() -> callback.run(bitmap != null ? new WallpaperBitmapHolder(bitmap, WallpaperBitmapHolder.MODE_DEFAULT) : null));
         });
     }

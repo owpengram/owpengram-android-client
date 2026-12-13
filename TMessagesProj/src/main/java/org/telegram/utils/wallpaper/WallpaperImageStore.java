@@ -33,6 +33,21 @@ public final class WallpaperImageStore {
         return "thumb_" + themeId;
     }
 
+    // OwpenGram: theme and wallpaper ids of different servers are separate namespaces, so pictures made from one
+    // server's documents are kept apart from another's (official Telegram keeps the stock names)
+    public static String photoName(int account, long wallpaperId) {
+        return photoName(wallpaperId) + owpengramScopeSuffix(account);
+    }
+
+    public static String thumbName(int account, long themeId) {
+        return thumbName(themeId) + owpengramScopeSuffix(account);
+    }
+
+    private static String owpengramScopeSuffix(int account) {
+        final String scope = org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(account);
+        return scope.isEmpty() ? "" : "_s" + scope.replaceAll("[^a-z0-9.-]", "_");
+    }
+
     public static void setDirectory(File dir) {
         directory = dir;
     }

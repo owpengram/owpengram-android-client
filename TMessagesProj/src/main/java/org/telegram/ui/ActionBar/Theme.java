@@ -170,6 +170,98 @@ public class Theme {
         return wallPaper != null && OWPENGRAM_DEFAULT_PATTERN_SLUG.equals(wallPaper.slug) && (wallPaper.id == OWPENGRAM_DEFAULT_DAY_WALLPAPER_ID || wallPaper.id == OWPENGRAM_DEFAULT_NIGHT_WALLPAPER_ID);
     }
 
+    // OwpenGram: both built-in defaults are bundled. The active account's server picks which one the lists, previews and
+    // "default" use: Telegram's stock one on official Telegram, the OwpenGram grid elsewhere. The chosen item stays app-wide.
+    private static final int[] TELEGRAM_DEFAULT_DAY_COLORS = {0xffdbddbb, 0xff6ba587, 0xffd5d88d, 0xff88b884};
+    private static final int TELEGRAM_DEFAULT_DAY_INTENSITY = 34;
+    private static boolean owpengramGridDefault = !org.telegram.owpengram.OwpengramServers.usesTelegramThemeDefaults(UserConfig.selectedAccount, false);
+
+    public static boolean owpengramGridDefault() {
+        return owpengramGridDefault;
+    }
+
+    public static int[] defaultDayColors() {
+        return owpengramGridDefault ? OWPENGRAM_DEFAULT_DAY_COLORS : TELEGRAM_DEFAULT_DAY_COLORS;
+    }
+
+    public static int defaultDayIntensity() {
+        return owpengramGridDefault ? OWPENGRAM_DEFAULT_DAY_INTENSITY : TELEGRAM_DEFAULT_DAY_INTENSITY;
+    }
+
+    public static int defaultPatternRes() {
+        return owpengramGridDefault ? R.raw.owpg_grid_pattern : R.raw.default_pattern;
+    }
+
+    // OwpenGram: called when the active account may have changed; switches the built-in default if its server type differs
+    public static void owpengramCheckServerDefaults() {
+        final boolean grid = !org.telegram.owpengram.OwpengramServers.usesTelegramThemeDefaults(UserConfig.selectedAccount, true);
+        if (grid == owpengramGridDefault || themes == null) {
+            return;
+        }
+        owpengramGridDefault = grid;
+        for (int a = 0, N = themes.size(); a < N; a++) {
+            ThemeInfo info = themes.get(a);
+            if (info.themeAccents != null) {
+                for (int b = 0, M = info.themeAccents.size(); b < M; b++) {
+                    info.themeAccents.get(b).owpengramApplyHomeDefault();
+                }
+            }
+        }
+        if (currentTheme != null) {
+            refreshThemeColors();
+        }
+        reloadWallpaper(true);
+        MediaDataController.getInstance(UserConfig.selectedAccount).owpengramRefreshHomePreviewTheme();
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.themeListUpdated);
+    }
+
+    // OwpenGram: theme lists are per server. A cloud theme or accent is listed for an account only when it came from
+    // that account's server (or that server returned its id too); the applied one is always listed, it stays app-wide.
+    private static final HashSet<Long>[] owpengramServerThemeIds = new HashSet[UserConfig.MAX_ACCOUNT_COUNT];
+
+    public static boolean owpengramListedFor(int account, TLRPC.TL_theme info, int themeAccount, boolean applied) {
+        if (info == null || applied || themeAccount == account) {
+            return true;
+        }
+        if (owpengramServerThemeIds(account).contains(info.id)) {
+            return true;
+        }
+        return org.telegram.owpengram.OwpengramServers.sameAccountServer(themeAccount, account);
+    }
+
+    private static HashSet<Long> owpengramServerThemeIds(int account) {
+        HashSet<Long> ids = owpengramServerThemeIds[account];
+        if (ids == null) {
+            ids = new HashSet<>();
+            final String saved = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE).getString("owpgThemeIds" + account, "");
+            for (String id : saved.split(",")) {
+                try {
+                    if (!id.isEmpty()) {
+                        ids.add(Long.parseLong(id));
+                    }
+                } catch (NumberFormatException ignore) {
+                }
+            }
+            owpengramServerThemeIds[account] = ids;
+        }
+        return ids;
+    }
+
+    private static void owpengramSetServerThemeIds(int account, ArrayList<TLRPC.TL_theme> themes) {
+        final HashSet<Long> ids = new HashSet<>();
+        final StringBuilder saved = new StringBuilder();
+        for (int a = 0, N = themes.size(); a < N; a++) {
+            if (themes.get(a) != null && ids.add(themes.get(a).id)) {
+                if (saved.length() > 0) {
+                    saved.append(',');
+                }
+                saved.append(themes.get(a).id);
+            }
+        }
+        owpengramServerThemeIds[account] = ids;
+        ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE).edit().putString("owpgThemeIds" + account, saved.toString()).apply();
+    }
+
     public static final int MSG_OUT_COLOR_BLACK = 0xff212121;
     public static final int MSG_OUT_COLOR_WHITE = 0xffffffff;
     public static final int default_shadow_color = ColorUtils.setAlphaComponent(Color.BLACK, 27);
@@ -239,8 +331,38 @@ public class Theme {
         public OverrideWallpaperInfo overrideWallpaper;
         public boolean isDefault;
 
+        // OwpenGram: Telegram's background of a dark theme's home accent, kept to switch between it and the Night grid
+        private long[] owpengramStockBackground;
+        private String owpengramStockPatternSlug;
+        private float owpengramStockIntensity;
+        private int owpengramStockRotation;
+
         ThemeAccent() {
 
+        }
+
+        // OwpenGram: the home accent of Dark Blue / Night shows the default of the active account's server
+        void owpengramApplyHomeDefault() {
+            if (owpengramStockBackground == null) {
+                return;
+            }
+            if (owpengramGridDefault) {
+                patternSlug = OWPENGRAM_DEFAULT_PATTERN_SLUG;
+                patternIntensity = OWPENGRAM_DEFAULT_NIGHT_INTENSITY / 100.0f;
+                backgroundRotation = 0;
+                backgroundOverrideColor = OWPENGRAM_DEFAULT_NIGHT_COLORS[0];
+                backgroundGradientOverrideColor1 = OWPENGRAM_DEFAULT_NIGHT_COLORS[1];
+                backgroundGradientOverrideColor2 = OWPENGRAM_DEFAULT_NIGHT_COLORS[2];
+                backgroundGradientOverrideColor3 = OWPENGRAM_DEFAULT_NIGHT_COLORS[3];
+            } else {
+                patternSlug = owpengramStockPatternSlug;
+                patternIntensity = owpengramStockIntensity;
+                backgroundRotation = owpengramStockRotation;
+                backgroundOverrideColor = owpengramStockBackground[0];
+                backgroundGradientOverrideColor1 = owpengramStockBackground[1];
+                backgroundGradientOverrideColor2 = owpengramStockBackground[2];
+                backgroundGradientOverrideColor3 = owpengramStockBackground[3];
+            }
         }
 
         public ThemeAccent(ThemeAccent other) {
@@ -1523,15 +1645,14 @@ public class Theme {
                         themeAccent.backgroundGradientOverrideColor3 = 0xff333258;
                     }
                 }
-                // OwpenGram: the default accent of the dark themes shows the Night grid instead of Telegram's pattern
+                // OwpenGram: the default accent of the dark themes shows the Night grid on self-hosted accounts and
+                // Telegram's pattern on Telegram ones (owpengramCheckServerDefaults switches it)
                 if (isHome(themeAccent) && (name.equals("Dark Blue") || name.equals("Night"))) {
-                    themeAccent.patternSlug = OWPENGRAM_DEFAULT_PATTERN_SLUG;
-                    themeAccent.patternIntensity = OWPENGRAM_DEFAULT_NIGHT_INTENSITY / 100.0f;
-                    themeAccent.backgroundRotation = 0;
-                    themeAccent.backgroundOverrideColor = OWPENGRAM_DEFAULT_NIGHT_COLORS[0];
-                    themeAccent.backgroundGradientOverrideColor1 = OWPENGRAM_DEFAULT_NIGHT_COLORS[1];
-                    themeAccent.backgroundGradientOverrideColor2 = OWPENGRAM_DEFAULT_NIGHT_COLORS[2];
-                    themeAccent.backgroundGradientOverrideColor3 = OWPENGRAM_DEFAULT_NIGHT_COLORS[3];
+                    themeAccent.owpengramStockBackground = new long[]{themeAccent.backgroundOverrideColor, themeAccent.backgroundGradientOverrideColor1, themeAccent.backgroundGradientOverrideColor2, themeAccent.backgroundGradientOverrideColor3};
+                    themeAccent.owpengramStockPatternSlug = themeAccent.patternSlug;
+                    themeAccent.owpengramStockIntensity = themeAccent.patternIntensity;
+                    themeAccent.owpengramStockRotation = themeAccent.backgroundRotation;
+                    themeAccent.owpengramApplyHomeDefault();
                 }
                 themeAccentsMap.put(themeAccent.id, themeAccent);
                 themeAccents.add(themeAccent);
@@ -6710,7 +6831,11 @@ public class Theme {
                 account = themeInfo.account;
             } else if (accent != null && accent.info != null) {
                 info = accent.info;
-                account = UserConfig.selectedAccount;
+                // OwpenGram: only the account whose server the theme came from refreshes it (was the active account)
+                account = accent.account;
+                if (!UserConfig.isValidAccount(account) || !UserConfig.getInstance(account).isClientActivated()) {
+                    continue;
+                }
             } else {
                 continue;
             }
@@ -6783,6 +6908,7 @@ public class Theme {
                 TL_account.TL_themes res = (TL_account.TL_themes) response;
                 remoteThemesHash[currentAccount] = res.hash;
                 lastLoadingThemesTime[currentAccount] = (int) (System.currentTimeMillis() / 1000);
+                owpengramSetServerThemeIds(currentAccount, res.themes); // OwpenGram: lists are per server
                 ArrayList<TLRPC.TL_theme> emojiPreviewThemes = new ArrayList<>();
                 ArrayList<Object> oldServerThemes = new ArrayList<>();
                 for (int a = 0, N = themes.size(); a < N; a++) {
@@ -9439,8 +9565,9 @@ public class Theme {
     }
 
     public static Drawable createDefaultWallpaper(int w, int h) {
-        // OwpenGram: Daylight grid (brand/wallpapers #01) instead of Telegram's green doodles
-        MotionBackgroundDrawable motionBackgroundDrawable = new MotionBackgroundDrawable(OWPENGRAM_DEFAULT_DAY_COLORS[0], OWPENGRAM_DEFAULT_DAY_COLORS[1], OWPENGRAM_DEFAULT_DAY_COLORS[2], OWPENGRAM_DEFAULT_DAY_COLORS[3], w != 0);
+        // OwpenGram: Daylight grid (brand/wallpapers #01) on self-hosted accounts, Telegram's green doodles on Telegram ones
+        final int[] colors = defaultDayColors();
+        MotionBackgroundDrawable motionBackgroundDrawable = new MotionBackgroundDrawable(colors[0], colors[1], colors[2], colors[3], w != 0);
         Bitmap patternBitmap = null;
         if (w <= 0 || h <= 0) {
             w = Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);
@@ -9448,9 +9575,9 @@ public class Theme {
             patternBitmap = getDefaultPatternMask();
         }
         if (patternBitmap == null) {
-            patternBitmap = SvgHelper.getBitmap(R.raw.owpg_grid_pattern, w, h, Color.BLACK, 1f, SvgHelper.ScaleMode.ByWidth);
+            patternBitmap = SvgHelper.getBitmap(defaultPatternRes(), w, h, Color.BLACK, 1f, SvgHelper.ScaleMode.ByWidth);
         }
-        motionBackgroundDrawable.setPatternBitmap(OWPENGRAM_DEFAULT_DAY_INTENSITY, patternBitmap);
+        motionBackgroundDrawable.setPatternBitmap(defaultDayIntensity(), patternBitmap);
         motionBackgroundDrawable.setPatternColorFilter(motionBackgroundDrawable.getPatternColor());
         return motionBackgroundDrawable;
     }

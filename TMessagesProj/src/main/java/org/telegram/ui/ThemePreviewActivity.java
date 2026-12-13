@@ -4467,7 +4467,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                     } else {
                         patternColor = MotionBackgroundDrawable.getPreviewPatternColor(wallPaper.color, wallPaper.gradientColor1, wallPaper.gradientColor2, wallPaper.gradientColor3);
                     }
-                    backgroundImage.setImageBitmap(SvgHelper.getBitmap(R.raw.owpg_grid_pattern, w, h, patternColor)); // OwpenGram
+                    backgroundImage.setImageBitmap(SvgHelper.getBitmap(Theme.defaultPatternRes(), w, h, patternColor)); // OwpenGram: the active server's default
                 }
             } else if (currentWallpaper instanceof WallpapersListActivity.FileWallpaper) {
                 if (currentWallpaperBitmap != null) {

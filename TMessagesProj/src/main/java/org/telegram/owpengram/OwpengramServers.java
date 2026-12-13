@@ -303,6 +303,23 @@ public class OwpengramServers {
         return s != null && s.isTelegram;
     }
 
+    /**
+     * OwpenGram: whether theme pickers, wallpaper galleries and the built-in default background follow stock
+     * Telegram (official Telegram account) rather than OwpenGram's grid default (any self-hosted server). An account
+     * with no stored server is Telegram when it is signed in (it predates server selection, see accountUsesTelegram);
+     * a fresh slot with no server yet gets OwpenGram's default. {@code checkActivated=false} skips the UserConfig
+     * lookup (Theme's static init).
+     */
+    public static boolean usesTelegramThemeDefaults(int accountNum, boolean checkActivated) {
+        if (accountNum < 0 || accountNum >= UserConfig.MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        if (!hasServerForAccount(accountNum)) {
+            return checkActivated && UserConfig.getInstance(accountNum).isClientActivated();
+        }
+        return serverIsOfficialTelegram(accountNum);
+    }
+
     // --- api_id / api_hash ---
     //
     // Our own Telegram api_id/api_hash go to official Telegram only. Any other
