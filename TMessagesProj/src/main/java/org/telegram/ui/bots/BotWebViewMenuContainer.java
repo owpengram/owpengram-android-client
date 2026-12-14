@@ -718,7 +718,7 @@ public class BotWebViewMenuContainer extends FrameLayout implements Notification
                             } else if (id == R.id.menu_add_to_home_screen_bot) {
                                 MediaDataController.getInstance(currentAccount).installShortcut(botId, MediaDataController.SHORTCUT_TYPE_ATTACHED_BOT);
                             } else if (id == R.id.menu_tos_bot) {
-                                Browser.openUrl(getContext(), LocaleController.getString(R.string.BotWebViewToSLink));
+                                Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(LocaleController.getString(R.string.BotWebViewToSLink)));
                             } else if (id == R.id.menu_report_bot) {
                                 ReportBottomSheet.openChat(currentAccount, getContext(), BulletinFactory.of(Bulletin.BulletinWindow.make(getContext()), null), botId);
                             }

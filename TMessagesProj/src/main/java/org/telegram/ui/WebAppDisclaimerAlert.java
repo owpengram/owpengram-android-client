@@ -60,7 +60,7 @@ public class WebAppDisclaimerAlert {
         final boolean[] dismissing = new boolean[1];
         textView.setText(AndroidUtilities.replaceTags(LocaleController.getString(R.string.BotWebAppDisclaimerSubtitle)));
         alert.cell.setText(AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.BotWebAppDisclaimerCheck), () -> {
-            Browser.openUrl(context, LocaleController.getString(R.string.WebAppDisclaimerUrl));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(LocaleController.getString(R.string.WebAppDisclaimerUrl)));
         }), "", false, false);
         alertDialog.setView(linearLayout);
         alertDialog.setPositiveButton(LocaleController.getString(R.string.Continue), (dialog, which) -> {

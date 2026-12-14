@@ -474,7 +474,7 @@ public class LinkEditActivity extends BaseFragment {
                     subInfoCell.setText(getString(R.string.RequireMonthlyFeeInfoFrozen));
                 } else {
                     subInfoCell.setText(AndroidUtilities.withLearnMore(getString(R.string.RequireMonthlyFeeInfo), () -> {
-                        Browser.openUrl(getContext(), getString(R.string.RequireMonthlyFeeInfoLink));
+                        Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.RequireMonthlyFeeInfoLink)));
                     }));
                 }
                 linearLayout.addView(subInfoCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));

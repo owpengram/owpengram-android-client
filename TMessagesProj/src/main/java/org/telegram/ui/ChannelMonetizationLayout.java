@@ -231,15 +231,15 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
             fragment.showDialog(makeLearnSheet(context, false, resourcesProvider));
         }, resourcesProvider), true);
         balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get() ? R.string.MonetizationBalanceInfo : R.string.MonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
-            Browser.openUrl(getContext(), getString(R.string.MonetizationBalanceInfoLink));
+            Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.MonetizationBalanceInfoLink)));
         }), true);
         final int proceedsInfoText = starsRevenueAvailable && tonRevenueAvailable ? R.string.MonetizationProceedsStarsTONInfo : starsRevenueAvailable ? R.string.MonetizationProceedsStarsInfo : R.string.MonetizationProceedsTONInfo;
         final int proceedsInfoLink = starsRevenueAvailable && tonRevenueAvailable ? R.string.MonetizationProceedsStarsTONInfoLink : starsRevenueAvailable ? R.string.MonetizationProceedsStarsInfoLink : R.string.MonetizationProceedsTONInfoLink;
         proceedsInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(proceedsInfoText), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
-            Browser.openUrl(getContext(), getString(proceedsInfoLink));
+            Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(proceedsInfoLink)));
         }, resourcesProvider), true);
         starsBalanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(ChatObject.isChannelAndNotMegaGroup(chat) ? R.string.MonetizationStarsInfo : R.string.MonetizationStarsInfoGroup), () -> {
-            Browser.openUrl(getContext(), getString(R.string.MonetizationStarsInfoLink));
+            Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.MonetizationStarsInfoLink)));
         }), true);
 
         setCommonInsetsManagedExternally(true);

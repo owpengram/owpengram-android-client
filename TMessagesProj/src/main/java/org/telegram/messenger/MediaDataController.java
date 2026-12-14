@@ -457,6 +457,27 @@ public class MediaDataController extends BaseController {
         return premiumPromo;
     }
 
+    // OwpenGram: a promo without videos (e.g. cached while a self-hosted server had none yet) leaves
+    // every Premium feature preview's phone frame black; it is not kept for the usual day.
+    private long premiumPromoVideosRefetchTime;
+
+    private static boolean premiumPromoHasVideos(TLRPC.TL_help_premiumPromo promo) {
+        return promo != null && promo.videos != null && !promo.videos.isEmpty();
+    }
+
+    /** OwpenGram: fetches the promo from the server when the one held has no videos; at most once a minute. */
+    public void reloadPremiumPromoIfNoVideos() {
+        if (isLoadingPremiumPromo || premiumPromoHasVideos(premiumPromo)) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        if (Math.abs(now - premiumPromoVideosRefetchTime) < 60_000) {
+            return;
+        }
+        premiumPromoVideosRefetchTime = now;
+        loadPremiumPromo(false);
+    }
+
     public Integer getPremiumHintAnnualDiscount(boolean checkTransaction) {
         if (checkTransaction && (!BillingController.getInstance().isReady() || BillingController.getInstance().getLastPremiumTransaction() == null) || premiumPromo == null) {
             return null;
@@ -683,6 +704,8 @@ public class MediaDataController extends BaseController {
                 if (response instanceof TLRPC.TL_help_premiumPromo) {
                     TLRPC.TL_help_premiumPromo r = (TLRPC.TL_help_premiumPromo) response;
                     processLoadedPremiumPromo(r, date, false);
+                } else {
+                    isLoadingPremiumPromo = false; // OwpenGram: an error must not block every later reload
                 }
             });
         }
@@ -702,7 +725,7 @@ public class MediaDataController extends BaseController {
             }
             isLoadingPremiumPromo = false;
         } else {
-            if (premiumPromo == null || Math.abs(System.currentTimeMillis() / 1000 - date) >= 60 * 60 * 24) {
+            if (premiumPromo == null || !premiumPromoHasVideos(premiumPromo) || Math.abs(System.currentTimeMillis() / 1000 - date) >= 60 * 60 * 24) {
                 loadPremiumPromo(false);
             } else {
                 isLoadingPremiumPromo = false;

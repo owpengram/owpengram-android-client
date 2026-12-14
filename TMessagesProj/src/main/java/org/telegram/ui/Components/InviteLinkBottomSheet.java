@@ -1469,7 +1469,7 @@ public class InviteLinkBottomSheet extends BottomSheet {
         ThemeBind.linkTextColor(textView, Theme.key_chat_messageLinkIn, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTransactionTOS), () -> {
-            Browser.openUrl(context, getString(R.string.StarsTOSLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
         }));
         textView.setGravity(Gravity.CENTER);
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 15, 14, 15));

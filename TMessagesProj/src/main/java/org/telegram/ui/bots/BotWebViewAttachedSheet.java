@@ -1110,7 +1110,7 @@ public class BotWebViewAttachedSheet implements NotificationCenter.NotificationC
                     }
                     dismiss();
                 } else if (id == R.id.menu_tos_bot) {
-                    Browser.openUrl(getContext(), LocaleController.getString(R.string.BotWebViewToSLink));
+                    Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(LocaleController.getString(R.string.BotWebViewToSLink)));
                 } else if (id == R.id.menu_privacy) {
                     if (openPrivacy(currentAccount, botId)) {
                         dismiss(true);

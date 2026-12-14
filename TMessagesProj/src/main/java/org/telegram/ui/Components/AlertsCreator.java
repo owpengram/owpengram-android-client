@@ -2208,7 +2208,7 @@ public class AlertsCreator {
             if (dialog != null) {
                 dialog.dismiss();
             }
-            Browser.openUrl(context, getString(R.string.BotWebViewStartPermissionLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.BotWebViewStartPermissionLink)));
         }));
     }
 
@@ -2338,7 +2338,7 @@ public class AlertsCreator {
             if (dialog != null) {
                 dialog.dismiss();
             }
-            Browser.openUrl(context, getString(R.string.BotWebViewStartPermissionLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.BotWebViewStartPermissionLink)));
         }));
     }
 

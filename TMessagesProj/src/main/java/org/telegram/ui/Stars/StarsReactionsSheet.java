@@ -637,7 +637,7 @@ public class StarsReactionsSheet extends BottomSheet implements NotificationCent
             termsView.setText(getString(R.string.LiveStoryReactAdminCant));
         } else {
             termsView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsReactionTerms), () -> {
-                Browser.openUrl(context, getString(R.string.StarsReactionTermsLink));
+                Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.StarsReactionTermsLink)));
             }));
         }
         termsView.setGravity(Gravity.CENTER);

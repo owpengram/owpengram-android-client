@@ -1622,7 +1622,7 @@ public class LocaleController {
             if (value == null) {
                 value = getInstance().getLocalizedString(key + "_other");
             }
-            value = OwpengramServers.brandPaidProducts(UserConfig.selectedAccount, value);
+            value = getInstance().owpengramBrand(param, 0, value);
             value = value.replace("%d", "%1$s");
             value = value.replace("%1$d", "%1$s");
 
@@ -4823,29 +4823,44 @@ public class LocaleController {
     }
 
     // OwpenGram: every string template handed out (getString, formatString, formatSpannable,
-    // getPluralString, formatPluralString*) names the paid products after the selected account's
-    // server: "Telegram Premium"/"Telegram Stars" -> "<server> Premium"/"<server> Stars" when that
-    // account is not on official Telegram (OwpengramServers.brandPaidProducts). Templates are
-    // rewritten before formatting, so arguments (user names etc.) are never touched.
+    // getPluralString, formatPluralString*) names the selected account's server instead of
+    // "Telegram" when that account is not on official Telegram ("Telegram Business" ->
+    // "OwpenGram Business"), with the server's exceptions (links, technical ids, keys that mean
+    // Telegram the company): OwpengramServers.brandAppText. Templates are rewritten before
+    // formatting, so arguments (user names etc.) are never touched.
     @Nullable
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
-        return OwpengramServers.brandPaidProducts(UserConfig.selectedAccount, getStringV2Raw(key, stringRes, fallback));
+        return owpengramBrand(key, stringRes, getStringV2Raw(key, stringRes, fallback));
     }
 
-    /** OwpenGram: the localized string exactly as stock returns it, without the paid-product branding. */
-    public static String getStringUnbranded(@StringRes int res) {
-        final String value = getInstance().getStringV2Raw(null, res, null);
-        return value != null ? value : "LOC_ERR:" + res;
+    /**
+     * OwpenGram: {@code value} (the template of {@code key} / {@code res}) branded for the selected
+     * account. No work for a Telegram account or a text without the product name; never calls
+     * getInstance(), so it is safe while the instance is being built.
+     */
+    String owpengramBrand(String key, @StringRes int res, String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        final String brand = OwpengramServers.brandNameForAccount(UserConfig.selectedAccount);
+        if (brand == null) {
+            return value;
+        }
+        return OwpengramServers.brandAppText(brand, key, res, value, owpengramPaidProductLabelsToBrand());
     }
 
     private static final class PaidProductLabels {
         final Localization external, internal;
         final String[] labels;
+        // The labels again, null where the server's own pack provides the label: that one is
+        // already named the server's way (its Premium/Stars name) and must not be renamed.
+        final String[] toBrand;
 
-        PaidProductLabels(Localization external, Localization internal, String premium, String stars) {
+        PaidProductLabels(Localization external, Localization internal, String premium, String stars, boolean premiumFromServer, boolean starsFromServer) {
             this.external = external;
             this.internal = internal;
             this.labels = new String[] { premium, stars };
+            this.toBrand = new String[] { premiumFromServer ? null : premium, starsFromServer ? null : stars };
         }
     }
     private volatile PaidProductLabels paidProductLabels;
@@ -4855,16 +4870,30 @@ public class LocaleController {
      * {premium, stars}; cached until the language tables are replaced. Shared array: do not modify.
      */
     public String[] owpengramPaidProductLabels() {
+        return owpengramPaidProductLabelsCache().labels;
+    }
+
+    /** OwpenGram: {@link #owpengramPaidProductLabels}, null where the label comes from the server's pack. */
+    private String[] owpengramPaidProductLabelsToBrand() {
+        return owpengramPaidProductLabelsCache().toBrand;
+    }
+
+    private PaidProductLabels owpengramPaidProductLabelsCache() {
         PaidProductLabels c = paidProductLabels;
         if (c == null || c.external != localizationExternal || c.internal != localizationInternal) {
+            final Localization external = localizationExternal;
             final String premium = getStringV2Raw(null, R.string.TelegramPremium, null);
             final String stars = getStringV2Raw(null, R.string.TelegramStars, null);
-            c = new PaidProductLabels(localizationExternal, localizationInternal,
+            final Context context = ApplicationLoader.applicationContext;
+            final boolean premiumFromServer = BuildVars.USE_CLOUD_STRINGS && external.getByResNameOrResId(context, null, R.string.TelegramPremium) != null;
+            final boolean starsFromServer = BuildVars.USE_CLOUD_STRINGS && external.getByResNameOrResId(context, null, R.string.TelegramStars) != null;
+            c = new PaidProductLabels(external, localizationInternal,
                 TextUtils.isEmpty(premium) ? "Telegram Premium" : premium,
-                TextUtils.isEmpty(stars) ? "Telegram Stars" : stars);
+                TextUtils.isEmpty(stars) ? "Telegram Stars" : stars,
+                premiumFromServer, starsFromServer);
             paidProductLabels = c;
         }
-        return c.labels;
+        return c;
     }
 
     @Nullable

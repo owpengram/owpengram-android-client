@@ -226,6 +226,11 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
     private void setVideo() {
         TLRPC.TL_help_premiumPromo premiumPromo = MediaDataController.getInstance(currentAccount).getPremiumPromo();
         String typeString = PremiumPreviewFragment.featureTypeToServerString(type);
+        if (premiumPromo == null || premiumPromo.videos.isEmpty()) {
+            // OwpenGram: no promo yet, or one cached while the server had no videos: fetch it again;
+            // premiumPromoUpdated brings this preview its video (see didReceivedNotification).
+            MediaDataController.getInstance(currentAccount).reloadPremiumPromoIfNoVideos();
+        }
         if (premiumPromo != null) {
             int index = -1;
             for (int i = 0; i < premiumPromo.video_sections.size(); i++) {
@@ -234,7 +239,7 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
                     break;
                 }
             }
-            if (index >= 0) {
+            if (index >= 0 && index < premiumPromo.videos.size()) {
                 TLRPC.Document document = premiumPromo.videos.get(index);
                 Drawable drawable = null;
                 for (int i = 0; i < document.thumbs.size(); i++) {
@@ -504,10 +509,14 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
         super.onAttachedToWindow();
         attached = true;
         updateAttachState();
+        if (document == null) {
+            setVideo(); // OwpenGram: the promo may have come after this preview was built
+        }
         if (!firstFrameRendered) {
             checkVideo();
         }
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.fileLoaded);
+        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.premiumPromoUpdated);
     }
 
     @Override
@@ -516,6 +525,7 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
         attached = false;
         updateAttachState();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileLoaded);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.premiumPromoUpdated);
         if (helloParticlesDrawable != null) {
             helloParticlesDrawable.recycle();
             helloParticlesDrawable = null;
@@ -530,6 +540,12 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
             if (attachFileName != null && attachFileName.equals(path)) {
                 file = (File) args[1];
                 checkVideo();
+            }
+        } else if (id == NotificationCenter.premiumPromoUpdated) {
+            // OwpenGram: built before the promo (or its videos) arrived: pick the video up now.
+            if (document == null) {
+                setVideo();
+                invalidate();
             }
         }
     }

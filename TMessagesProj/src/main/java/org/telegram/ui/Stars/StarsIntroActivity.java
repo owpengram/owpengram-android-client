@@ -2559,7 +2559,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         ThemeBind.linkTextColor(footerTextView, Theme.key_chat_messageLinkIn, resourcesProvider);
         footerTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         footerTextView.setText(AndroidUtilities.replaceSingleTag(getString(subscription_period > 0 ? R.string.StarsConfirmSubscriptionTOS : R.string.StarsConfirmPurchaseTOS), () -> {
-            Browser.openUrl(context, getString(R.string.StarsTOSLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
         }));
         footerTextView.setGravity(Gravity.CENTER);
         linearLayout.addView(footerTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 2));
@@ -2697,7 +2697,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         LinkSpanDrawable.LinksTextView infoTextView = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
         infoTextView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsSubscribeInfo), () -> {
-            Browser.openUrl(context, getString(R.string.StarsSubscribeInfoLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.StarsSubscribeInfoLink)));
         }));
         infoTextView.setGravity(Gravity.CENTER);
         infoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -2809,7 +2809,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             ThemeBind.textColor(footerTextView, Theme.key_windowBackgroundWhiteGrayText4, resourcesProvider);
             ThemeBind.linkTextColor(footerTextView, Theme.key_chat_messageLinkIn, resourcesProvider);
             footerTextView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTOS), () -> {
-                Browser.openUrl(getContext(), getString(R.string.StarsTOSLink));
+                Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
             }));
             footerTextView.setGravity(Gravity.CENTER);
             footerTextView.setMaxWidth(HintView2.cutInFancyHalf(footerTextView.getText(), footerTextView.getPaint()));
@@ -3088,7 +3088,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             ThemeBind.linkTextColor(footerTextView, Theme.key_chat_messageLinkIn, resourcesProvider);
             if (canBuy) {
                 footerTextView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTOS), () -> {
-                    Browser.openUrl(getContext(), getString(R.string.StarsTOSLink));
+                    Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
                 }));
             } else {
                 footerTextView.setText(AndroidUtilities.replaceTags(getString(R.string.StarsPurchaseUnavailable)));
@@ -3381,7 +3381,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             ThemeBind.textColor(footerTextView, Theme.key_windowBackgroundWhiteGrayText4, resourcesProvider);
             ThemeBind.linkTextColor(footerTextView, Theme.key_chat_messageLinkIn, resourcesProvider);
             footerTextView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTOS), () -> {
-                Browser.openUrl(getContext(), getString(R.string.StarsTOSLink));
+                Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
             }));
             footerTextView.setGravity(Gravity.CENTER);
             footerTextView.setMaxWidth(HintView2.cutInFancyHalf(footerTextView.getText(), footerTextView.getPaint()));
@@ -4837,7 +4837,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             ThemeBind.linkTextColor(textView, Theme.key_chat_messageLinkIn, resourcesProvider);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             textView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTransactionTOS), () -> {
-                Browser.openUrl(context, getString(R.string.StarsTOSLink));
+                Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
             }));
             textView.setGravity(Gravity.CENTER);
             linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 16, 15, 16, 0));
@@ -5046,7 +5046,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         ThemeBind.linkTextColor(textView, Theme.key_chat_messageLinkIn, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTransactionTOS), () -> {
-            Browser.openUrl(context, getString(R.string.StarsTOSLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
         }));
         textView.setGravity(Gravity.CENTER);
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 15, 14, 7));
@@ -5340,7 +5340,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         ThemeBind.linkTextColor(textView, Theme.key_chat_messageLinkIn, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.StarsTransactionTOS), () -> {
-            Browser.openUrl(context, getString(R.string.StarsTOSLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_STARS, getString(R.string.StarsTOSLink)));
         }));
         textView.setGravity(Gravity.CENTER);
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 14, 15, 14, 7));
@@ -5450,7 +5450,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
         final LinkSpanDrawable.LinksTextView infoView = new LinkSpanDrawable.LinksTextView(context);
         infoView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.PaidContentInfo), () -> {
-            Browser.openUrl(context, getString(R.string.PaidContentInfoLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.PaidContentInfoLink)));
         }), true));
         infoView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         ThemeBind.textColor(infoView, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);

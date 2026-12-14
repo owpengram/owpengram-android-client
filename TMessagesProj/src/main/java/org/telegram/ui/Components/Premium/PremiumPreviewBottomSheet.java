@@ -633,7 +633,7 @@ public class PremiumPreviewBottomSheet extends BottomSheetWithRecyclerListView i
                     SpannableStringBuilder stringBuilder1 = AndroidUtilities.replaceSingleTag(
                             terms1,
                             Theme.key_chat_messageLinkIn, 0,
-                            () -> Browser.openUrl(fragment.getParentActivity(), LocaleController.getString(R.string.TermsOfServiceUrl)));
+                            () -> Browser.openUrl(fragment.getParentActivity(), org.telegram.owpengram.OwpengramServers.termsUrl(org.telegram.owpengram.OwpengramServers.TERMS_PREMIUM, LocaleController.getString(R.string.TermsOfServiceUrl))));
                     String terms2 = getString("GiftPremiumPrivacyPolicy", R.string.GiftPremiumPrivacyPolicy);
                     SpannableStringBuilder stringBuilder2 = AndroidUtilities.replaceSingleTag(
                             terms2,

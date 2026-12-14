@@ -352,7 +352,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
             infoCell.setTopPadding(12);
             infoCell.setBottomPadding(70);
             infoCell.setText(AndroidUtilities.withLearnMore(LocaleController.getString(R.string.ChannelEnablePaidReactionsInfo), () -> {
-                Browser.openUrl(getContext(), LocaleController.getString(R.string.ChannelEnablePaidReactionsInfoLink));
+                Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(LocaleController.getString(R.string.ChannelEnablePaidReactionsInfoLink)));
             }));
             addReactionSettingsView(infoCell, true);
         } else {

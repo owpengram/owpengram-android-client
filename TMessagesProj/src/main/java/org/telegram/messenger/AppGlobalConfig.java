@@ -59,6 +59,13 @@ public class AppGlobalConfig {
     public final ConfigDouble tonUsdRate = ConfigDouble.builder().name("ton_usd_rate").defaultValue(3).range(0, Double.MAX_VALUE).build(registry);
 
     public final ConfigString starsRatingLearnMoreUrl = ConfigString.builder().name("stars_rating_learnmore_url").defaultValue("https://telegram.org/blog/telegram-stars").build(registry);
+
+    // OwpenGram: the server's own terms pages, full URLs. A non-Telegram account opens these instead of
+    // telegram.org/tos (OwpengramServers.termsUrl); tos_url is the general one and the fallback. Absent = none.
+    public final ConfigString starsTosUrl = ConfigString.builder().name("stars_tos_url").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+    public final ConfigString premiumTosUrl = ConfigString.builder().name("premium_tos_url").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+    public final ConfigString tosUrl = ConfigString.builder().name("tos_url").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+
     public final ConfigBoolean needAgeVideoVerification = ConfigBoolean.builder().name("need_age_video_verification").build(registry);
 
     public final ConfigInt starsStarGiftResaleCommissionPermille = ConfigInt.builder().name("stars_stargift_resale_commission_permille").defaultValue(800).range(0, 1000).build(registry);

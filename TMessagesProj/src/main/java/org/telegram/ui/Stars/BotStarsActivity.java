@@ -861,7 +861,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
                     final int proceedsInfoText = R.string.BotMonetizationProceedsTONInfo;
                     final int proceedsInfoLink = R.string.BotMonetizationProceedsTONInfoLink;
                     proceedsInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(proceedsInfoText), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
-                        Browser.openUrl(getContext(), getString(proceedsInfoLink));
+                        Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(proceedsInfoLink)));
                     }, resourceProvider), true);
                 }
                 items.add(UItem.asShadow(-4, proceedsInfo));
@@ -871,7 +871,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asCustom(tonBalanceLayout));
             if (balanceInfo == null) {
                 balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get() ? R.string.BotMonetizationBalanceInfo : R.string.BotMonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
-                    Browser.openUrl(getContext(), getString(R.string.BotMonetizationBalanceInfoLink));
+                    Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.BotMonetizationBalanceInfoLink)));
                 }), true);
             }
             items.add(UItem.asShadow(-5, balanceInfo));

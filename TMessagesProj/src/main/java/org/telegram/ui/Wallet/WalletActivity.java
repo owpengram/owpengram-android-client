@@ -586,7 +586,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         tosText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         tosText.setGravity(Gravity.CENTER);
         tosText.setText(themedSingleLink(LocaleController.getString(R.string.WalletTermsOfService), Theme.key_chat_messageLinkIn, resourceProvider, () -> {
-            Browser.openUrlInSystemBrowser(context, getString(R.string.TermsOfServiceUrl));
+            Browser.openUrlInSystemBrowser(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.TermsOfServiceUrl)));
         }));
         tosText.setVisibility(View.INVISIBLE);
         if (content instanceof FrameLayout) {
@@ -2431,7 +2431,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
         tosText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         tosText.setGravity(Gravity.CENTER);
         tosText.setText(themedSingleLink(LocaleController.getString(R.string.WalletTermsOfService), Theme.key_chat_messageLinkIn, resourceProvider, () -> {
-            Browser.openUrlInSystemBrowser(context, getString(R.string.TermsOfServiceUrl));
+            Browser.openUrlInSystemBrowser(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.TermsOfServiceUrl)));
         }));
         layout.addView(tosText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 12, 0, 6));
 

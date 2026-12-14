@@ -1838,7 +1838,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
                 MediaDataController.getInstance(currentAccount).installShortcut(botId, MediaDataController.SHORTCUT_TYPE_ATTACHED_BOT);
             })
             .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.menu_intro, LocaleController.getString(R.string.BotWebViewToS), () -> {
-                Browser.openUrl(getContext(), LocaleController.getString(R.string.BotWebViewToSLink));
+                Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(LocaleController.getString(R.string.BotWebViewToSLink)));
             })
             .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.msg_report, LocaleController.getString(R.string.BotWebViewReportBot), () -> {
                 ReportBottomSheet.openChat(currentAccount, getContext(), BulletinFactory.of(Bulletin.BulletinWindow.make(getContext()), resourcesProvider), botId);
