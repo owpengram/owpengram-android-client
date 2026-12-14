@@ -1744,15 +1744,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
-        // OwpenGram: on an email server (or any server whose numbers are stand-ins) a second sign-in of the same
-        // user doesn't get a second slot, and the account starts without phonebook sync.
-        final boolean owpgHidesPhones = emailSignupEnabled || MessagesController.getInstance(currentAccount).owpengramHidesPhones();
+        // OwpenGram: on an email server (ServerSelectFragment read email_signup_enabled before this login) a second
+        // sign-in of the same user doesn't get a second slot, and the account starts without phonebook sync.
+        final boolean owpgHidesPhones = emailSignupEnabled;
         if (owpgHidesPhones && owpengramSwitchToExistingAccount(res.user)) {
             return;
         }
-        if (emailSignupEnabled) {
-            MessagesController.getInstance(currentAccount).owpengramSetEmailSignupEnabled(true);
-        }
+        MessagesController.getInstance(currentAccount).owpengramStartLogin(emailSignupEnabled);
         MessagesController.getInstance(currentAccount).cleanup();
         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
         UserConfig.getInstance(currentAccount).clearConfig();

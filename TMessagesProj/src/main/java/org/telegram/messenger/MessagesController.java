@@ -683,14 +683,17 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     /**
-     * OwpenGram: the login screen knows the server is an email server before the account's app config loads: keep
-     * that, so the account's first moments (phonebook account, contact sync) already follow the email identity.
+     * OwpenGram: a new login in this slot. The login screen knows whether the server is an email server before the
+     * account's app config loads: keep that, so the account's first moments (phonebook account, contact sync) follow
+     * it, and forget what a previous account of the slot applied (mainconfig survives a logout), so the first app
+     * config of this account applies its identity again (owpengramApplyIdentity).
      */
-    public void owpengramSetEmailSignupEnabled(boolean enabled) {
-        if (emailSignupEnabled != enabled) {
-            emailSignupEnabled = enabled;
-            mainPreferences.edit().putBoolean("emailSignupEnabled", enabled).apply();
-        }
+    public void owpengramStartLogin(boolean emailSignup) {
+        emailSignupEnabled = emailSignup;
+        mainPreferences.edit()
+                .putBoolean("emailSignupEnabled", emailSignup)
+                .remove("owpengramHidesPhonesApplied")
+                .apply();
     }
 
     /**
@@ -703,8 +706,7 @@ public class MessagesController extends BaseController implements NotificationCe
             return;
         }
         final boolean hides = owpengramHidesPhones();
-        final boolean applied = mainPreferences.getBoolean("owpengramHidesPhonesApplied", false);
-        if (hides == applied) {
+        if (mainPreferences.contains("owpengramHidesPhonesApplied") && hides == mainPreferences.getBoolean("owpengramHidesPhonesApplied", false)) {
             return;
         }
         mainPreferences.edit().putBoolean("owpengramHidesPhonesApplied", hides).apply();
