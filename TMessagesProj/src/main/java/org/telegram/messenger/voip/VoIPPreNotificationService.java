@@ -243,7 +243,7 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
             builder.setVibrate(new long[0]);
             builder.setCategory(Notification.CATEGORY_CALL);
             builder.setFullScreenIntent(PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_MUTABLE), true);
-            if (user != null && !TextUtils.isEmpty(user.phone)) {
+            if (user != null && !TextUtils.isEmpty(user.phone) && !MessagesController.isOwpengramStandInPhone(account, user.phone)) {
                 builder.addPerson("tel:" + user.phone);
             }
         }

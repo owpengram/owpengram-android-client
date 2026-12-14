@@ -608,9 +608,111 @@ public class MessagesController extends BaseController implements NotificationCe
      * to change the number.
      */
     public boolean owpengramOwnEmailIdentity(TLRPC.User user) {
-        return user != null && UserObject.isUserSelf(user) && emailSignupEnabled
+        return user != null && UserObject.isUserSelf(user) && owpengramEmailIdentity()
                 && !TextUtils.isEmpty(owpengramAccountEmail)
-                && user.phone != null && user.phone.startsWith("888");
+                && isOwpengramStandInPhone(user.phone);
+    }
+
+    public static final String OWPENGRAM_IDENTITY_EMAIL = "email";
+    public static final String OWPENGRAM_IDENTITY_PHONE = "phone";
+
+    /**
+     * OwpenGram: what identifies a person on this account's server (app config owpengram_identity): "email", "phone",
+     * later "login" or "mnemonic". A server that doesn't send it is an email server when email_signup_enabled is on,
+     * else a phone server. Official Telegram sends neither, so it is always "phone" and stays stock.
+     */
+    public String owpengramIdentityKind() {
+        final String kind = config.owpengramIdentity.get();
+        if (!TextUtils.isEmpty(kind)) {
+            return kind;
+        }
+        return emailSignupEnabled ? OWPENGRAM_IDENTITY_EMAIL : OWPENGRAM_IDENTITY_PHONE;
+    }
+
+    /** OwpenGram: the server's identity is the email (add contacts by email, share the email instead of a number). */
+    public boolean owpengramEmailIdentity() {
+        return OWPENGRAM_IDENTITY_EMAIL.equals(owpengramIdentityKind());
+    }
+
+    /**
+     * OwpenGram: phone numbers don't identify people on this server (any identity but "phone"): an account's number
+     * is only an MTProto stand-in that must never be shown, written to the phonebook, dialled or shared.
+     */
+    public boolean owpengramHidesPhones() {
+        return !OWPENGRAM_IDENTITY_PHONE.equals(owpengramIdentityKind());
+    }
+
+    /**
+     * OwpenGram: whether a phone (any user's, formatted or not) is a stand-in on this server: the server's identity
+     * isn't the phone and the number starts with one of email_signup_phone_prefixes (default 888).
+     */
+    public boolean isOwpengramStandInPhone(String phone) {
+        if (TextUtils.isEmpty(phone) || !owpengramHidesPhones()) {
+            return false;
+        }
+        final StringBuilder normalized = new StringBuilder(phone.length());
+        for (int i = 0; i < phone.length(); i++) {
+            final char c = phone.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                normalized.append(Character.toLowerCase(c));
+            }
+        }
+        if (normalized.length() == 0) {
+            return false;
+        }
+        Set<String> prefixes = config.emailSignupPhonePrefixes.get();
+        if (prefixes.isEmpty()) {
+            prefixes = Collections.singleton(org.telegram.owpengram.EmailSignupPhone.PREFIX);
+        }
+        for (String prefix : prefixes) {
+            if (!TextUtils.isEmpty(prefix) && normalized.indexOf(prefix) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** OwpenGram: {@link #isOwpengramStandInPhone(String)} of an account. */
+    public static boolean isOwpengramStandInPhone(int account, String phone) {
+        return account >= 0 && account < UserConfig.MAX_ACCOUNT_COUNT && getInstance(account).isOwpengramStandInPhone(phone);
+    }
+
+    /** OwpenGram: {@link #owpengramHidesPhones()} of an account. */
+    public static boolean owpengramHidesPhones(int account) {
+        return account >= 0 && account < UserConfig.MAX_ACCOUNT_COUNT && getInstance(account).owpengramHidesPhones();
+    }
+
+    /**
+     * OwpenGram: the login screen knows the server is an email server before the account's app config loads: keep
+     * that, so the account's first moments (phonebook account, contact sync) already follow the email identity.
+     */
+    public void owpengramSetEmailSignupEnabled(boolean enabled) {
+        if (emailSignupEnabled != enabled) {
+            emailSignupEnabled = enabled;
+            mainPreferences.edit().putBoolean("emailSignupEnabled", enabled).apply();
+        }
+    }
+
+    /**
+     * OwpenGram: after the identity kind is known or changed, the phonebook follows it: an account whose numbers are
+     * stand-ins gets no system account (ContactsController.checkAppAccount drops it with its rows) and its contact sync
+     * is turned off once (it can be turned on again in Privacy).
+     */
+    private void owpengramApplyIdentity() {
+        if (!getUserConfig().isClientActivated()) {
+            return;
+        }
+        final boolean hides = owpengramHidesPhones();
+        final boolean applied = mainPreferences.getBoolean("owpengramHidesPhonesApplied", false);
+        if (hides == applied) {
+            return;
+        }
+        mainPreferences.edit().putBoolean("owpengramHidesPhonesApplied", hides).apply();
+        if (hides && getUserConfig().syncContacts) {
+            getUserConfig().syncContacts = false;
+            getUserConfig().saveConfig(false);
+        }
+        getContactsController().checkAppAccount();
     }
 
     public String formatOwnPhone(TLRPC.User user) {
@@ -2621,6 +2723,7 @@ public class MessagesController extends BaseController implements NotificationCe
         boolean sawAccountEmail = false;
         boolean sawMapTileUrl = false;
         boolean sawMapAttribution = false;
+        boolean sawEmailSignup = false;
 
         changed = config.apply(editor, object);
 
@@ -2706,6 +2809,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 case "email_signup_enabled": {
                     if (value.value instanceof TLRPC.TL_jsonBool) {
+                        sawEmailSignup = true;
                         if (emailSignupEnabled != ((TLRPC.TL_jsonBool) value.value).value) {
                             emailSignupEnabled = ((TLRPC.TL_jsonBool) value.value).value;
                             editor.putBoolean("emailSignupEnabled", emailSignupEnabled);
@@ -3096,6 +3200,13 @@ public class MessagesController extends BaseController implements NotificationCe
             changed = true;
         }
 
+        // OwpenGram: resetAppConfig() cleared the flag in memory only; a server that stopped sending it is not an
+        // email server after a restart either.
+        if (!sawEmailSignup && mainPreferences.getBoolean("emailSignupEnabled", false)) {
+            editor.remove("emailSignupEnabled");
+            changed = true;
+        }
+
         if (!sawAccountEmail && !TextUtils.isEmpty(owpengramAccountEmail)) {
             owpengramAccountEmail = "";
             editor.remove("owpengramAccountEmail");
@@ -3143,6 +3254,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 getNotificationCenter().postNotificationName(NotificationCenter.storiesEnabledUpdate);
             });
         }
+        owpengramApplyIdentity();
     }
 
     public void updateTranscribeAudioTrialCurrentNumber(int num) {

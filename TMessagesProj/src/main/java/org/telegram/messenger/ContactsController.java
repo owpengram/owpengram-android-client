@@ -397,7 +397,7 @@ public class ContactsController extends BaseController {
                     boolean found = false;
                     for (int b = 0; b < UserConfig.MAX_ACCOUNT_COUNT; b++) {
                         TLRPC.User user = UserConfig.getInstance(b).getCurrentUser();
-                        if (user != null) {
+                        if (user != null && !MessagesController.owpengramHidesPhones(b)) {
                             if (acc.name.equals("" + user.id)) {
                                 if (b == currentAccount) {
                                     systemAccount = acc;
@@ -421,7 +421,9 @@ public class ContactsController extends BaseController {
             }
             if (getUserConfig().isClientActivated()) {
                 readContacts();
-                if (systemAccount == null) {
+                // OwpenGram: an account whose numbers are stand-ins (email server) gets no system account, so no
+                // phonebook rows; the loop above removed the one it had, with its rows.
+                if (systemAccount == null && !getMessagesController().owpengramHidesPhones()) {
                     try {
                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.telegram.messenger");
                         am.addAccountExplicitly(systemAccount, "", null);
@@ -443,7 +445,7 @@ public class ContactsController extends BaseController {
                 boolean found = false;
                 for (int b = 0; b < UserConfig.MAX_ACCOUNT_COUNT; b++) {
                     TLRPC.User user = UserConfig.getInstance(b).getCurrentUser();
-                    if (user != null) {
+                    if (user != null && !MessagesController.owpengramHidesPhones(b)) {
                         if (acc.name.equals("" + user.id)) {
                             found = true;
                             break;
@@ -2020,7 +2022,7 @@ public class ContactsController extends BaseController {
         long time = System.currentTimeMillis();
         try {
             Account account = systemAccount;
-            if (!hasContactsPermission() || account == null || !hasContactsWritePermission()) {
+            if (!hasContactsPermission() || account == null || !hasContactsWritePermission() || getMessagesController().owpengramHidesPhones()) {
                 return;
             }
             final SharedPreferences settings = MessagesController.getMainSettings(currentAccount);
@@ -2293,7 +2295,7 @@ public class ContactsController extends BaseController {
     }
 
     public long addContactToPhoneBook(TLRPC.User user, boolean check) {
-        if (systemAccount == null || user == null) {
+        if (systemAccount == null || user == null || getMessagesController().owpengramHidesPhones()) {
             return -1;
         }
         if (!hasContactsWritePermission()) {

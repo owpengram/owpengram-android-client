@@ -1705,12 +1705,59 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private boolean pendingSwitchingAccount;
 
+    /**
+     * OwpenGram: the login just completed is the same user on the same server as an account already signed in (an
+     * email login can't be matched before the code, unlike a phone number): log the new authorization out, keep the
+     * slot free and switch to the existing account, as desktop does in intro_step.cpp.
+     */
+    private boolean owpengramSwitchToExistingAccount(TLRPC.User user) {
+        if (user == null || !(getParentActivity() instanceof LaunchActivity)) {
+            return false;
+        }
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a == currentAccount) {
+                continue;
+            }
+            final UserConfig userConfig = UserConfig.getInstance(a);
+            if (!userConfig.isClientActivated() || userConfig.getClientUserId() != user.id) {
+                continue;
+            }
+            if (ConnectionsManager.getInstance(a).isTestBackend() != testBackend || !OwpengramServers.sameAccountServer(a, currentAccount)) {
+                continue;
+            }
+            final int existing = a;
+            final ConnectionsManager connectionsManager = ConnectionsManager.getInstance(currentAccount);
+            connectionsManager.sendRequest(new TLRPC.TL_auth_logOut(), (response, error) -> connectionsManager.cleanup(false), ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors);
+            if (newAccount) {
+                OwpengramServers.clearServerForAccount(currentAccount);
+            }
+            clearCurrentState();
+            newAccount = false;
+            Toast.makeText(ApplicationLoader.applicationContext, getString(R.string.AccountAlreadyLoggedIn), Toast.LENGTH_SHORT).show();
+            if (UserConfig.selectedAccount != existing) {
+                ((LaunchActivity) getParentActivity()).switchToAccount(existing, true);
+            }
+            finishFragment();
+            return true;
+        }
+        return false;
+    }
+
     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
+        // OwpenGram: on an email server (or any server whose numbers are stand-ins) a second sign-in of the same
+        // user doesn't get a second slot, and the account starts without phonebook sync.
+        final boolean owpgHidesPhones = emailSignupEnabled || MessagesController.getInstance(currentAccount).owpengramHidesPhones();
+        if (owpgHidesPhones && owpengramSwitchToExistingAccount(res.user)) {
+            return;
+        }
+        if (emailSignupEnabled) {
+            MessagesController.getInstance(currentAccount).owpengramSetEmailSignupEnabled(true);
+        }
         MessagesController.getInstance(currentAccount).cleanup();
         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
         UserConfig.getInstance(currentAccount).clearConfig();
         MessagesController.getInstance(currentAccount).cleanup();
-        UserConfig.getInstance(currentAccount).syncContacts = syncContacts;
+        UserConfig.getInstance(currentAccount).syncContacts = syncContacts && !owpgHidesPhones;
         UserConfig.getInstance(currentAccount).setCurrentUser(res.user);
         UserConfig.getInstance(currentAccount).saveConfig(true);
         MessagesStorage.getInstance(currentAccount).cleanup(true);
