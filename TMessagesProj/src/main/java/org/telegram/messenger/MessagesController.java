@@ -644,7 +644,9 @@ public class MessagesController extends BaseController implements NotificationCe
 
     /**
      * OwpenGram: whether a phone (any user's, formatted or not) is a stand-in on this server: the server's identity
-     * isn't the phone and the number starts with one of email_signup_phone_prefixes (default 888).
+     * isn't the phone and the number starts with one of email_signup_phone_prefixes (default 888). True for both a
+     * digits-only stand-in and an encoded email (v2): neither is a phone number. Places that show a person's identity
+     * ask {@link #owpengramPhoneEmail(String)} first.
      */
     public boolean isOwpengramStandInPhone(String phone) {
         if (TextUtils.isEmpty(phone) || !owpengramHidesPhones()) {
@@ -670,6 +672,76 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
         return false;
+    }
+
+    /**
+     * OwpenGram (EMAIL_IDENTITY_CONTRACT.md v2): the email a phone value carries on this server, or null. On an email
+     * server a peer's email arrives as user.phone = the encoded email (a stand-in prefix and at least one letter). The
+     * value is decoded first: if it decodes to an address it is an email; a prefix followed by digits only is a
+     * stand-in and never shown. Both are "not a phone number" for {@link #isOwpengramStandInPhone(String)}, so neither
+     * is ever dialled, formatted as a phone or exported.
+     */
+    public String owpengramPhoneEmail(String phone) {
+        if (TextUtils.isEmpty(phone) || !owpengramHidesPhones()) {
+            return null;
+        }
+        Set<String> prefixes = config.emailSignupPhonePrefixes.get();
+        if (prefixes.isEmpty()) {
+            prefixes = Collections.singleton(org.telegram.owpengram.EmailSignupPhone.PREFIX);
+        }
+        for (String prefix : prefixes) {
+            final String email = org.telegram.owpengram.EmailSignupPhone.decode(phone, prefix);
+            if (email != null) {
+                return email;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * OwpenGram v2: the email that plays the phone number's role for this user on an email server, or null: the own
+     * account's login email (owpengram_account_email), another user's decoded user.phone.
+     */
+    public String owpengramUserEmail(TLRPC.User user) {
+        if (user == null || !owpengramHidesPhones()) {
+            return null;
+        }
+        if (UserObject.isUserSelf(user)) {
+            return TextUtils.isEmpty(owpengramAccountEmail) ? null : owpengramAccountEmail;
+        }
+        return owpengramPhoneEmail(user.phone);
+    }
+
+    /** OwpenGram v2: whether the user's email (see {@link #owpengramUserEmail}) contains the lowercase query q. */
+    public boolean owpengramEmailMatches(TLRPC.User user, String q) {
+        if (TextUtils.isEmpty(q)) {
+            return false;
+        }
+        final String email = owpengramUserEmail(user);
+        return email != null && email.contains(q);
+    }
+
+    /**
+     * OwpenGram v2: how another user's phone is shown where stock shows the formatted number (a non-contact's chat
+     * title, exception lists): the email on an email server, "" for a stand-in or no phone, else the stock format.
+     */
+    public String owpengramFormatUserPhone(TLRPC.User user) {
+        if (user == null || TextUtils.isEmpty(user.phone)) {
+            return "";
+        }
+        final String email = owpengramUserEmail(user);
+        if (email != null) {
+            return email;
+        }
+        if (isOwpengramStandInPhone(user.phone)) {
+            return "";
+        }
+        return PhoneFormat.getInstance().format("+" + user.phone);
+    }
+
+    /** OwpenGram: {@link #owpengramUserEmail(TLRPC.User)} of an account. */
+    public static String owpengramUserEmail(int account, TLRPC.User user) {
+        return account >= 0 && account < UserConfig.MAX_ACCOUNT_COUNT ? getInstance(account).owpengramUserEmail(user) : null;
     }
 
     /** OwpenGram: {@link #isOwpengramStandInPhone(String)} of an account. */

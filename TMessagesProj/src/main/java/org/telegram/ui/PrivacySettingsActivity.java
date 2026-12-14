@@ -877,24 +877,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         });
     }
 
-    /** OwpenGram: who can find the account by its email (privacyKeyAddedByPhone; no rules = everybody). */
-    private String owpengramFindByEmailValue() {
-        final ArrayList<TLRPC.PrivacyRule> rules = getContactsController().getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_ADDED_BY_PHONE);
-        if (rules != null) {
-            for (int a = 0; a < rules.size(); a++) {
-                final TLRPC.PrivacyRule rule = rules.get(a);
-                if (rule instanceof TLRPC.TL_privacyValueAllowAll) {
-                    break;
-                } else if (rule instanceof TLRPC.TL_privacyValueDisallowAll) {
-                    return getString(R.string.LastSeenNobody);
-                } else if (rule instanceof TLRPC.TL_privacyValueAllowContacts) {
-                    return getString(R.string.LastSeenContacts);
-                }
-            }
-        }
-        return getString(R.string.LastSeenEverybody);
-    }
-
     public static String formatRulesString(AccountInstance accountInstance, int rulesType) {
         final ArrayList<TLRPC.PrivacyRule> privacyRules = accountInstance.getContactsController().getPrivacyRules(rulesType);
         final TLRPC.GlobalPrivacySettings global = accountInstance.getContactsController().getGlobalPrivacySettings();
@@ -1119,15 +1101,6 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     textCell.setBetterLayout(true);
                     if (position == webSessionsRow) {
                         textCell.setText(getString("WebSessionsTitle", R.string.WebSessionsTitle), false);
-                    } else if (position == phoneNumberRow && getMessagesController().owpengramHidesPhones()) {
-                        // OwpenGram email server: no "Phone Number" (a stand-in), the row is "Find Me by Email"
-                        if (getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_ADDED_BY_PHONE)) {
-                            showLoading = true;
-                            loadingLen = 30;
-                        } else {
-                            value = owpengramFindByEmailValue();
-                        }
-                        textCell.setTextAndValue(getString(R.string.OwpgFindMeByEmail), value, true);
                     } else if (position == phoneNumberRow) {
                         if (getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_PHONE)) {
                             showLoading = true;
@@ -1135,7 +1108,9 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                         } else {
                             value = formatRulesString(getAccountInstance(), ContactsController.PRIVACY_RULES_TYPE_PHONE);
                         }
-                        textCell.setTextAndValue(getString("PrivacyPhone", R.string.PrivacyPhone), value, true);
+                        // OwpenGram email server: the email plays the number's role (EMAIL_IDENTITY_CONTRACT.md v2): "Email",
+                        // whose screen holds "who can see my email" and "who can find me by my email"
+                        textCell.setTextAndValue(getMessagesController().owpengramHidesPhones() ? getString(R.string.OwpgPrivacyEmail) : getString("PrivacyPhone", R.string.PrivacyPhone), value, true);
                     } else if (position == lastSeenRow) {
                         if (getContactsController().getLoadingPrivacyInfo(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN)) {
                             showLoading = true;

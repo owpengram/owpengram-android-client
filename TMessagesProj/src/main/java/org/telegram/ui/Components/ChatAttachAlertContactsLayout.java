@@ -481,11 +481,12 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                     contact.phones.add(user.phone);
                     contact.user = user;
                 }
-                // OwpenGram email server: people there have no phone (only a stand-in), so there's nothing to share
+                // OwpenGram email server: the share carries the person's email (v2); without a visible email there's
+                // nothing to share (the number is only a stand-in)
                 final MessagesController owpgController = MessagesController.getInstance(parentAlert.getCurrentAccount());
                 if (contact.key == null && contact.user != null && owpgController.owpengramHidesPhones()
-                        && (TextUtils.isEmpty(contact.user.phone) || owpgController.isOwpengramStandInPhone(contact.user.phone))) {
-                    BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.OwpgContactNoPhoneToShare)).show();
+                        && owpgController.owpengramUserEmail(contact.user) == null) {
+                    BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.OwpgContactNoEmailToShare)).show();
                     return;
                 }
 
@@ -597,9 +598,13 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         ArrayList<AndroidUtilities.VcardItem> phones = new ArrayList<>();
         ArrayList<AndroidUtilities.VcardItem> other = new ArrayList<>();
         ArrayList<TLRPC.RestrictionReason> vcard = null;
+        final MessagesController owpgController = MessagesController.getInstance(parentAlert.currentAccount);
         if (contact.key != null) {
             Uri uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, contact.key);
             result = AndroidUtilities.loadVCardFromStream(uri, parentAlert.currentAccount, true, items, name);
+        } else if (owpgController.owpengramHidesPhones() && (TextUtils.isEmpty(contact.user.phone) || owpgController.isOwpengramStandInPhone(contact.user.phone))) {
+            // OwpenGram email server: no stand-in TEL; the person's email goes in as EMAIL (v2)
+            org.telegram.owpengram.OwpengramIdentity.addEmailVcardItem(parentAlert.currentAccount, contact.user, other);
         } else {
             AndroidUtilities.VcardItem item = new AndroidUtilities.VcardItem();
             item.type = 0;
@@ -684,6 +689,9 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 for (int b = item.vcardData.size() - 1; b >= 0; b--) {
                     builder.insert(idx, item.vcardData.get(b) + "\n");
                 }
+            }
+            if (currentUser.phone == null && owpgController.owpengramHidesPhones()) {
+                currentUser.phone = ""; // OwpenGram email server: an email-only vCard, phone_number ""
             }
             currentUser.restriction_reason.clear();
             TLRPC.RestrictionReason reason = new TLRPC.RestrictionReason();
@@ -845,13 +853,86 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         updateEmptyViewPosition();
     }
 
+    /**
+     * OwpenGram email server (EMAIL_IDENTITY_CONTRACT.md v2): the status line of a person is their email, never a
+     * stand-in number; elsewhere the stock formatted number.
+     */
+    private static CharSequence owpgUserStatus(int account, TLRPC.User user) {
+        final MessagesController controller = MessagesController.getInstance(account);
+        final String email = controller.owpengramUserEmail(user);
+        if (email != null) {
+            return email;
+        }
+        if (controller.owpengramHidesPhones() && (TextUtils.isEmpty(user.phone) || controller.isOwpengramStandInPhone(user.phone))) {
+            return "";
+        }
+        return PhoneFormat.getInstance().format("+" + user.phone);
+    }
+
     public class ShareAdapter extends RecyclerListView.SectionsAdapter {
 
         private int currentAccount = UserConfig.selectedAccount;
         private Context mContext;
 
+        // OwpenGram email server: there is no phonebook, so the list is the account's contacts that have an email (v2)
+        private HashMap<String, ArrayList<Object>> owpgSectionsDict;
+        private ArrayList<String> owpgSectionsArray;
+
         public ShareAdapter(Context context) {
             mContext = context;
+            owpgBuildSections();
+        }
+
+        private boolean owpgEmailMode() {
+            return MessagesController.getInstance(currentAccount).owpengramHidesPhones();
+        }
+
+        private void owpgBuildSections() {
+            if (!owpgEmailMode()) {
+                owpgSectionsDict = null;
+                owpgSectionsArray = null;
+                return;
+            }
+            final ContactsController contactsController = ContactsController.getInstance(currentAccount);
+            final MessagesController messagesController = MessagesController.getInstance(currentAccount);
+            final HashMap<String, ArrayList<Object>> dict = new HashMap<>();
+            final ArrayList<String> array = new ArrayList<>();
+            for (int a = 0; a < contactsController.sortedUsersSectionsArray.size(); a++) {
+                final String key = contactsController.sortedUsersSectionsArray.get(a);
+                final ArrayList<TLRPC.TL_contact> section = contactsController.usersSectionsDict.get(key);
+                if (section == null) {
+                    continue;
+                }
+                ArrayList<Object> out = null;
+                for (int b = 0; b < section.size(); b++) {
+                    final TLRPC.User user = messagesController.getUser(section.get(b).user_id);
+                    if (user == null || UserObject.isUserSelf(user) || messagesController.owpengramUserEmail(user) == null) {
+                        continue;
+                    }
+                    if (out == null) {
+                        out = new ArrayList<>();
+                        dict.put(key, out);
+                        array.add(key);
+                    }
+                    out.add(user);
+                }
+            }
+            owpgSectionsDict = dict;
+            owpgSectionsArray = array;
+        }
+
+        private HashMap<String, ArrayList<Object>> sectionsDict() {
+            if (owpgSectionsDict != null) {
+                return owpgSectionsDict;
+            }
+            return ContactsController.getInstance(currentAccount).phoneBookSectionsDict;
+        }
+
+        private ArrayList<String> sectionsArray() {
+            if (owpgSectionsArray != null) {
+                return owpgSectionsArray;
+            }
+            return ContactsController.getInstance(currentAccount).phoneBookSectionsArray;
         }
 
         public Object getItem(int section, int position) {
@@ -859,8 +940,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 return null;
             }
             section--;
-            HashMap<String, ArrayList<Object>> usersSectionsDict = ContactsController.getInstance(currentAccount).phoneBookSectionsDict;
-            ArrayList<String> sortedUsersSectionsArray = ContactsController.getInstance(currentAccount).phoneBookSectionsArray;
+            HashMap<String, ArrayList<Object>> usersSectionsDict = sectionsDict();
+            ArrayList<String> sortedUsersSectionsArray = sectionsArray();
             if (section < sortedUsersSectionsArray.size()) {
                 ArrayList<Object> arr = usersSectionsDict.get(sortedUsersSectionsArray.get(section));
                 if (position < arr.size()) {
@@ -876,14 +957,14 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 return false;
             }
             section--;
-            HashMap<String, ArrayList<Object>> usersSectionsDict = ContactsController.getInstance(currentAccount).phoneBookSectionsDict;
-            ArrayList<String> sortedUsersSectionsArray = ContactsController.getInstance(currentAccount).phoneBookSectionsArray;
+            HashMap<String, ArrayList<Object>> usersSectionsDict = sectionsDict();
+            ArrayList<String> sortedUsersSectionsArray = sectionsArray();
             return row < usersSectionsDict.get(sortedUsersSectionsArray.get(section)).size();
         }
 
         @Override
         public int getSectionCount() {
-            ArrayList<String> sortedUsersSectionsArray = ContactsController.getInstance(currentAccount).phoneBookSectionsArray;
+            ArrayList<String> sortedUsersSectionsArray = sectionsArray();
             return sortedUsersSectionsArray.size() + 2;
         }
 
@@ -893,8 +974,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 return 1;
             }
             section--;
-            HashMap<String, ArrayList<Object>> usersSectionsDict = ContactsController.getInstance(currentAccount).phoneBookSectionsDict;
-            ArrayList<String> sortedUsersSectionsArray = ContactsController.getInstance(currentAccount).phoneBookSectionsArray;
+            HashMap<String, ArrayList<Object>> usersSectionsDict = sectionsDict();
+            ArrayList<String> sortedUsersSectionsArray = sectionsArray();
             if (section < sortedUsersSectionsArray.size()) {
                 return usersSectionsDict.get(sortedUsersSectionsArray.get(section)).size();
             }
@@ -950,7 +1031,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 }
                 if (user != null) {
                     final TLRPC.User finalUser = user;
-                    userCell.setData(user, null, () -> PhoneFormat.getInstance().format("+" + finalUser.phone), divider);
+                    userCell.setData(user, null, () -> owpgUserStatus(currentAccount, finalUser), divider);
                 }
 
                 userCell.setChecked(selectedContacts.containsKey(ListItemID.of(object)), false);
@@ -980,6 +1061,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
 
         @Override
         public void notifyDataSetChanged() {
+            owpgBuildSections();
             super.notifyDataSetChanged();
             updateEmptyView();
         }
@@ -1017,6 +1099,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 final int currentAccount = UserConfig.selectedAccount;
                 final ArrayList<ContactsController.Contact> contactsCopy = new ArrayList<>(ContactsController.getInstance(currentAccount).contactsBook.values());
                 final ArrayList<TLRPC.TL_contact> contactsCopy2 = new ArrayList<>(ContactsController.getInstance(currentAccount).contacts);
+                final MessagesController owpgController = MessagesController.getInstance(currentAccount);
+                final boolean owpgEmailMode = owpgController.owpengramHidesPhones();
                 Utilities.searchQueue.postRunnable(() -> {
                     String search1 = query.trim().toLowerCase();
                     if (search1.length() == 0) {
@@ -1088,6 +1172,14 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                             continue;
                         }
                         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(contact.user_id);
+                        if (user == null) {
+                            continue;
+                        }
+                        // OwpenGram email server: only people with an email can be shared, and the email matches too
+                        final String owpgEmail = owpgEmailMode ? owpgController.owpengramUserEmail(user) : null;
+                        if (owpgEmailMode && owpgEmail == null) {
+                            continue;
+                        }
                         String name = ContactsController.formatName(user.first_name, user.last_name).toLowerCase();
                         String tName = LocaleController.getInstance().getTranslitString(name);
                         if (name.equals(tName)) {
@@ -1101,11 +1193,15 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                                 found = 1;
                             } else if ((username = UserObject.getPublicUsername(user)) != null && username.startsWith(q)) {
                                 found = 2;
+                            } else if (owpgEmail != null && owpgEmail.contains(q)) {
+                                found = 3;
                             }
 
                             if (found != 0 && user.phone != null) {
                                 if (found == 1) {
                                     resultArrayNames.add(AndroidUtilities.generateSearchName(user.first_name, user.last_name, q));
+                                } else if (found == 3) {
+                                    resultArrayNames.add(ContactsController.formatName(user.first_name, user.last_name));
                                 } else {
                                     resultArrayNames.add(AndroidUtilities.generateSearchName("@" + UserObject.getPublicUsername(user), null, "@" + q));
                                 }
@@ -1189,7 +1285,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 }
                 if (user != null) {
                     final TLRPC.User finalUser = user;
-                    userCell.setData(user, searchResultNames.get(position - 1), () -> PhoneFormat.getInstance().format("+" + finalUser.phone), divider);
+                    final int account = UserConfig.selectedAccount;
+                    userCell.setData(user, searchResultNames.get(position - 1), () -> owpgUserStatus(account, finalUser), divider);
                 }
 
                 userCell.setChecked(selectedContacts.containsKey(ListItemID.of(object)), false);

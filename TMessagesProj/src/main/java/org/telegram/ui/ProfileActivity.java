@@ -5481,6 +5481,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return true;
                 } else {
                     if (editRow(view, position)) return true;
+                    if (position == phoneRow && owpengramEmailRowOptions(view)) return true;
                     return processOnClickOrPress(position, view, view.getWidth() / 2f, (int) (view.getHeight() * .75f));
                 }
             }
@@ -8128,6 +8129,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 eo.add(R.drawable.msg_copy, getString(R.string.Copy), () -> AndroidUtilities.addToClipboard(email));
                 eo.show();
                 return true;
+            }
+
+            if (position == phoneRow) {
+                // OwpenGram v2: a peer's email row: a tap copies it; no call, SMS or Fragment number info
+                final String owpgEmail = owpengramProfileEmail(user);
+                if (owpgEmail != null) {
+                    AndroidUtilities.addToClipboard(owpgEmail);
+                    if (AndroidUtilities.shouldShowClipboardToast()) {
+                        BulletinFactory.of(this).createCopyBulletin(getString(R.string.EmailCopied)).show();
+                    }
+                    return true;
+                }
+                if (getMessagesController().isOwpengramStandInPhone(user.phone)) {
+                    return false;
+                }
             }
 
             if (position == phoneRow && user.phone.startsWith("888")) {
@@ -11760,11 +11776,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String username = UserObject.getPublicUsername(user);
                 boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
-                // OwpenGram: on an email-signup server the number is a stand-in made from the email,
-                // meaningless to people: show the own account's email instead, others' not at all.
-                final boolean owpgEmailIdentity = user != null && TextUtils.isEmpty(vcardPhone) && getMessagesController().isOwpengramStandInPhone(user.phone);
+                // OwpenGram: on an email server the email plays the phone number's role (EMAIL_IDENTITY_CONTRACT.md v2):
+                // the row shows the own login email or a peer's email (decoded user.phone), never a stand-in, and no
+                // "unknown number" row when there is no email.
+                final boolean owpgEmailIdentity = user != null && TextUtils.isEmpty(vcardPhone) && getMessagesController().owpengramHidesPhones();
                 if (owpgEmailIdentity) {
-                    hasPhone = UserObject.isUserSelf(user) && !TextUtils.isEmpty(getMessagesController().owpengramAccountEmail);
+                    hasPhone = owpengramProfileEmail(user) != null;
                 }
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
@@ -14390,9 +14407,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
-                        if (owpengramShowsOwnEmail(user)) {
+                        final String owpgEmail = owpengramProfileEmail(user);
+                        if (owpgEmail != null) {
                             isFragmentPhoneNumber = false;
-                            detailCell.setTextAndValue(getMessagesController().owpengramAccountEmail, LocaleController.getString(R.string.PassportEmail), false);
+                            detailCell.setTextAndValue(owpgEmail, LocaleController.getString(R.string.PassportEmail), false);
                         } else {
                             detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
                         }
@@ -17192,6 +17210,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /** OwpenGram: the own account's phone row shows its login email (email-signup servers). */
     private boolean owpengramShowsOwnEmail(TLRPC.User user) {
         return getMessagesController().owpengramOwnEmailIdentity(user);
+    }
+
+    /**
+     * OwpenGram v2: the email the phone row shows on an email server, or null: the own login email, or another user's
+     * email (user.phone decoded, EMAIL_IDENTITY_CONTRACT.md v2). A number from a shared vcard keeps the stock row.
+     */
+    private String owpengramProfileEmail(TLRPC.User user) {
+        if (user == null || !TextUtils.isEmpty(vcardPhone) || !getMessagesController().owpengramHidesPhones()) {
+            return null;
+        }
+        if (owpengramShowsOwnEmail(user)) {
+            return getMessagesController().owpengramAccountEmail;
+        }
+        if (UserObject.isUserSelf(user)) {
+            return null;
+        }
+        return getMessagesController().owpengramPhoneEmail(user.phone);
+    }
+
+    /** OwpenGram v2: long-press on a peer's email row offers Copy (a tap copies at once). */
+    private boolean owpengramEmailRowOptions(View view) {
+        final TLRPC.User user = getMessagesController().getUser(userId);
+        final String email = owpengramProfileEmail(user);
+        if (email == null || getParentActivity() == null) {
+            return false;
+        }
+        final ItemOptions o = ItemOptions.makeOptions(this, view);
+        o.setScrimViewBackground(listView.getClipBackground(view));
+        o.add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
+            AndroidUtilities.addToClipboard(email);
+            if (AndroidUtilities.shouldShowClipboardToast()) {
+                BulletinFactory.of(this).createCopyBulletin(getString(R.string.EmailCopied)).show();
+            }
+        });
+        o.show();
+        return true;
     }
 
     private boolean editRow(View view, int position) {

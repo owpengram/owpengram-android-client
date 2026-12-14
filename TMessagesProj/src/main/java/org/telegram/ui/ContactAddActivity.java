@@ -711,9 +711,14 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
             return;
         }
         if (getMessagesController().owpengramHidesPhones()) {
-            // OwpenGram email server: the name instead of a stand-in number or "mobile hidden"
+            // OwpenGram email server: the email where stock shows the number (read-only, v2); without one the
+            // username or the name, never a stand-in number or "mobile hidden"
+            String email = getMessagesController().owpengramUserEmail(user);
+            if (email == null) {
+                email = getMessagesController().owpengramPhoneEmail(phone);
+            }
             final String username = UserObject.getPublicUsername(user);
-            nameTextView.setText(username != null ? "@" + username : UserObject.getUserName(user));
+            nameTextView.setText(email != null ? email : username != null ? "@" + username : UserObject.getUserName(user));
         } else if (TextUtils.isEmpty(getPhone())) {
             nameTextView.setText(getString(R.string.MobileHidden));
         } else {

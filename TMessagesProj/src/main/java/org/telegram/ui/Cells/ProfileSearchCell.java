@@ -539,8 +539,8 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
         nameString = AndroidUtilities.replaceNewLines(nameString);
         if (TextUtils.isEmpty(nameString)) {
-            if (user != null && !TextUtils.isEmpty(user.phone)) {
-                nameString = PhoneFormat.getInstance().format("+" + user.phone);
+            if (user != null && !TextUtils.isEmpty(MessagesController.getInstance(currentAccount).owpengramFormatUserPhone(user))) {
+                nameString = MessagesController.getInstance(currentAccount).owpengramFormatUserPhone(user); // OwpenGram: email, never a stand-in
             } else {
                 nameString = getString(R.string.HiddenName);
             }

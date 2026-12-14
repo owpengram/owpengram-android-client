@@ -12,6 +12,7 @@ import org.telegram.messenger.FileLog;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -469,8 +470,8 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                             String number;
                             if (user.bot) {
                                 number = LocaleController.getString(R.string.Bot).substring(0, 1).toUpperCase() + LocaleController.getString(R.string.Bot).substring(1);
-                            } else if (user.phone != null && user.phone.length() != 0) {
-                                number = PhoneFormat.getInstance().format("+" + user.phone);
+                            } else if (!TextUtils.isEmpty(getMessagesController().owpengramFormatUserPhone(user))) {
+                                number = getMessagesController().owpengramFormatUserPhone(user); // OwpenGram: email, never a stand-in
                             } else {
                                 number = LocaleController.getString(R.string.NumberUnknown);
                             }

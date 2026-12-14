@@ -342,6 +342,10 @@ public class PhonebookShareAlert extends BottomSheet {
                     phones.remove(a);
                 }
             }
+            // v2: another person's email goes into the vCard as EMAIL, where a phone share has TEL
+            if (!isImport) {
+                org.telegram.owpengram.OwpengramIdentity.addEmailVcardItem(currentAccount, user, other);
+            }
         }
         currentUser = new TLRPC.TL_userContact_old2();
         if (user != null) {
@@ -949,6 +953,9 @@ public class PhonebookShareAlert extends BottomSheet {
                         for (int b = item.vcardData.size() - 1; b >= 0; b--) {
                             builder.insert(idx, item.vcardData.get(b) + "\n");
                         }
+                    }
+                    if (currentUser.phone == null && MessagesController.getInstance(currentAccount).owpengramHidesPhones()) {
+                        currentUser.phone = ""; // OwpenGram email server: an email-only vCard, phone_number ""
                     }
                     currentUser.restriction_reason.clear();
                     TLRPC.RestrictionReason reason = new TLRPC.RestrictionReason();

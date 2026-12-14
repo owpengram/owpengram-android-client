@@ -76,14 +76,26 @@ public class EmailSignupPhone {
 
     /** Reverses encode(). Returns null if phone isn't a validly-encoded email. */
     public static String decode(String phone) {
-        if (phone == null) {
+        return decode(phone, PREFIX);
+    }
+
+    /**
+     * Reverses encode() for a server whose stand-in prefix is prefix (app config email_signup_phone_prefixes). A
+     * leading '+' is ignored. Returns null unless phone is that prefix followed by an escaped address with exactly
+     * one '@': a digits-only stand-in never decodes (it has no '@' escape).
+     */
+    public static String decode(String phone, String prefix) {
+        if (phone == null || prefix == null || prefix.isEmpty()) {
             return null;
         }
         String lower = phone.trim().toLowerCase();
-        if (!lower.startsWith(PREFIX)) {
+        if (lower.startsWith("+")) {
+            lower = lower.substring(1);
+        }
+        if (!lower.startsWith(prefix)) {
             return null;
         }
-        String body = lower.substring(PREFIX.length());
+        String body = lower.substring(prefix.length());
         if (body.isEmpty()) {
             return null;
         }
@@ -105,7 +117,8 @@ public class EmailSignupPhone {
             b.append(decoded);
         }
         String email = b.toString();
-        if (email.isEmpty() || email.indexOf('@') < 0) {
+        final int at = email.indexOf('@');
+        if (at <= 0 || at != email.lastIndexOf('@') || at == email.length() - 1) {
             return null;
         }
         return email;

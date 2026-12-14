@@ -1647,6 +1647,8 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
                                     found = 1;
                                 } else if (username != null && username.startsWith(q)) {
                                     found = 2;
+                                } else if (object instanceof TLRPC.User && MessagesController.getInstance(currentAccount).owpengramEmailMatches((TLRPC.User) object, q)) {
+                                    found = 1; // OwpenGram email server: a contact's email matches too (v2)
                                 }
 
                                 if (found != 0) {
