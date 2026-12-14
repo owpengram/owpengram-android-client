@@ -481,6 +481,13 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                     contact.phones.add(user.phone);
                     contact.user = user;
                 }
+                // OwpenGram email server: people there have no phone (only a stand-in), so there's nothing to share
+                final MessagesController owpgController = MessagesController.getInstance(parentAlert.getCurrentAccount());
+                if (contact.key == null && contact.user != null && owpgController.owpengramHidesPhones()
+                        && (TextUtils.isEmpty(contact.user.phone) || owpgController.isOwpengramStandInPhone(contact.user.phone))) {
+                    BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.OwpgContactNoPhoneToShare)).show();
+                    return;
+                }
 
                 PhonebookShareAlert phonebookShareAlert = new PhonebookShareAlert(parentAlert.baseFragment, contact, null, null, null, firstName, lastName, resourcesProvider);
                 phonebookShareAlert.setDelegate((user, notify, scheduleDate, effectId, invertMedia, payStars) -> {

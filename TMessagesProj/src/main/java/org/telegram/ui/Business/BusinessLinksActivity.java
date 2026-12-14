@@ -371,7 +371,7 @@ public class BusinessLinksActivity extends UniversalFragment implements Notifica
         }
         ArrayList<TLRPC.PrivacyRule> phoneRules = ContactsController.getInstance(currentAccount).getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_PHONE);
         ArrayList<TLRPC.PrivacyRule> addedByPhoneRules = ContactsController.getInstance(currentAccount).getPrivacyRules(ContactsController.PRIVACY_RULES_TYPE_ADDED_BY_PHONE);
-        if (!TextUtils.isEmpty(user.phone) && phoneRules != null && addedByPhoneRules != null) {
+        if (!TextUtils.isEmpty(user.phone) && phoneRules != null && addedByPhoneRules != null && !MessagesController.isOwpengramStandInPhone(currentAccount, user.phone)) {
             if (getPrivacyType(phoneRules) != PrivacyControlActivity.TYPE_NOBODY || getPrivacyType(addedByPhoneRules) != PrivacyControlActivity.TYPE_CONTACTS) {
                 links.add(linkPrefix + "+" + user.phone);
             }

@@ -159,6 +159,9 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         addContact = getArguments().getBoolean("addContact", false);
         focusNotes = getArguments().getBoolean("focus_notes", false);
         needAddException = MessagesController.getNotificationsSettings(currentAccount).getBoolean("dialog_bar_exception" + user_id, false);
+        if (getMessagesController().owpengramHidesPhones()) {
+            needAddException = false; // OwpenGram email server: no "share my phone number", the number is a stand-in
+        }
         TLRPC.User user = null;
         if (user_id != 0) {
             user = getMessagesController().getUser(user_id);
@@ -535,7 +538,9 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         items.add(UItem.asCustom(firstNameField));
         items.add(UItem.asCustom(lastNameField));
 
-        if (TextUtils.isEmpty(getPhone())) {
+        if (getMessagesController().owpengramHidesPhones()) {
+            items.add(UItem.asShadow(null)); // OwpenGram email server: nobody's number is visible, there is nothing to explain
+        } else if (TextUtils.isEmpty(getPhone())) {
             items.add(UItem.asShadow(AndroidUtilities.replaceCharSequence("%1$s", AndroidUtilities.replaceTags(getString(R.string.MobileHiddenExceptionInfo)), UserObject.getFirstName(user))));
         } else {
             if (needAddException) {
@@ -705,7 +710,11 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         if (user == null) {
             return;
         }
-        if (TextUtils.isEmpty(getPhone())) {
+        if (getMessagesController().owpengramHidesPhones()) {
+            // OwpenGram email server: the name instead of a stand-in number or "mobile hidden"
+            final String username = UserObject.getPublicUsername(user);
+            nameTextView.setText(username != null ? "@" + username : UserObject.getUserName(user));
+        } else if (TextUtils.isEmpty(getPhone())) {
             nameTextView.setText(getString(R.string.MobileHidden));
         } else {
             nameTextView.setText(PhoneFormat.getInstance().format("+" + getPhone()));

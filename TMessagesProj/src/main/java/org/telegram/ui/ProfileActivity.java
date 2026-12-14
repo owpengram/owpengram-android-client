@@ -2526,6 +2526,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         reportReactionFromDialogId = arguments.getLong("report_reaction_from_dialog_id", 0);
         showAddToContacts = arguments.getBoolean("show_add_to_contacts", true);
         vcardPhone = PhoneFormat.stripExceptNumbers(arguments.getString("vcard_phone"));
+        if (getMessagesController().isOwpengramStandInPhone(vcardPhone)) {
+            vcardPhone = null; // OwpenGram email server: a shared stand-in number is never shown
+        }
         vcardFirstName = arguments.getString("vcard_first_name");
         vcardLastName = arguments.getString("vcard_last_name");
         reportSpam = arguments.getBoolean("reportSpam", false);
@@ -11759,8 +11762,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
                 // OwpenGram: on an email-signup server the number is a stand-in made from the email,
                 // meaningless to people: show the own account's email instead, others' not at all.
-                final boolean owpgEmailIdentity = user != null && org.telegram.owpengram.OwpengramServers.serverHasEmailSignup(currentAccount)
-                        && TextUtils.isEmpty(vcardPhone) && user.phone != null && user.phone.startsWith("888");
+                final boolean owpgEmailIdentity = user != null && TextUtils.isEmpty(vcardPhone) && getMessagesController().isOwpengramStandInPhone(user.phone);
                 if (owpgEmailIdentity) {
                     hasPhone = UserObject.isUserSelf(user) && !TextUtils.isEmpty(getMessagesController().owpengramAccountEmail);
                 }
@@ -13092,7 +13094,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             otherItem.addSubItem(add_contact, R.drawable.msg_addcontact, LocaleController.getString(R.string.AddContact));
                         }
-                        if (!TextUtils.isEmpty(user.phone)) {
+                        if (!TextUtils.isEmpty(user.phone) && !getMessagesController().isOwpengramStandInPhone(user.phone)) {
                             otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
                         }
                         if (isBot) {
@@ -13116,7 +13118,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (currentEncryptedChat == null) {
                         createAutoDeleteItem(context);
                     }
-                    if (!TextUtils.isEmpty(user.phone)) {
+                    if (!TextUtils.isEmpty(user.phone) && !getMessagesController().isOwpengramStandInPhone(user.phone)) {
                         otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
                     }
                     otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));

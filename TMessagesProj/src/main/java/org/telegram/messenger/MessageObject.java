@@ -849,6 +849,15 @@ public class MessageObject {
         private ArrayList<String> phones = new ArrayList<>();
 
         public static CharSequence parse(String data) {
+            return parse(data, -1);
+        }
+
+        /**
+         * OwpenGram: with an account, a stand-in number of an email server (MessagesController.isOwpengramStandInPhone)
+         * is left out, and emails are shown as they are there (PhoneFormat would strip an email to its digits).
+         */
+        public static CharSequence parse(String data, int account) {
+            final boolean owpgHidesPhones = account >= 0 && MessagesController.owpengramHidesPhones(account);
             try {
                 VCardData currentData = null;
                 boolean finished = false;
@@ -917,7 +926,7 @@ public class MessageObject {
                         }
                         currentData.company = currentData.company.replace(';', ' ');
                     } else if (args[0].startsWith("TEL")) {
-                        if (args[1].length() > 0) {
+                        if (args[1].length() > 0 && !(owpgHidesPhones && MessagesController.isOwpengramStandInPhone(account, args[1]))) {
                             currentData.phones.add(args[1]);
                         }
                     } else if (args[0].startsWith("EMAIL")) {
@@ -949,7 +958,7 @@ public class MessageObject {
                         if (result.length() > 0) {
                             result.append('\n');
                         }
-                        result.append(PhoneFormat.getInstance().format(currentData.emails.get(a)));
+                        result.append(owpgHidesPhones ? currentData.emails.get(a) : PhoneFormat.getInstance().format(currentData.emails.get(a)));
                     }
                     if (!TextUtils.isEmpty(currentData.company)) {
                         if (result.length() > 0) {
@@ -6308,7 +6317,7 @@ public class MessageObject {
                 } else if (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaContact) {
                     messageText = getString(R.string.AttachContact);
                     if (!TextUtils.isEmpty(getMedia(messageOwner).vcard)) {
-                        vCardData = VCardData.parse(getMedia(messageOwner).vcard);
+                        vCardData = VCardData.parse(getMedia(messageOwner).vcard, currentAccount);
                     }
                 } else if (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaGame) {
                     messageText = messageOwner.message;

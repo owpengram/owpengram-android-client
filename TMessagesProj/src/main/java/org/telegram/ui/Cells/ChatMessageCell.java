@@ -8435,15 +8435,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 photoImage.setForUserOrChat(user, hasName ? contactAvatarDrawable : Theme.chat_contactDrawable[messageObject.isOutOwner() ? 1 : 0], messageObject);
 
                 CharSequence phone;
+                // OwpenGram email server: a stand-in number is never shown; the vcard's email (if any) is
+                final MessagesController owpgController = MessagesController.getInstance(currentAccount);
+                final boolean owpgHidesPhones = owpgController.owpengramHidesPhones();
                 if (!TextUtils.isEmpty(messageObject.vCardData)) {
                     phone = messageObject.vCardData;
                 } else {
-                    if (user != null && !TextUtils.isEmpty(user.phone)) {
+                    if (user != null && !TextUtils.isEmpty(user.phone) && !owpgController.isOwpengramStandInPhone(user.phone)) {
                         phone = PhoneFormat.getInstance().format("+" + user.phone);
                     } else {
                         phone = MessageObject.getMedia(messageObject.messageOwner).phone_number;
-                        if (!TextUtils.isEmpty(phone)) {
+                        if (!TextUtils.isEmpty(phone) && !owpgController.isOwpengramStandInPhone((String) phone)) {
                             phone = PhoneFormat.getInstance().format((String) phone);
+                        } else if (owpgHidesPhones) {
+                            final String owpgUsername = user != null ? UserObject.getPublicUsername(user) : null;
+                            phone = owpgUsername != null ? "@" + owpgUsername : "";
                         } else {
                             phone = getString("NumberUnknown", R.string.NumberUnknown);
                         }
@@ -8462,7 +8468,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 CharSequence currentNameString = ContactsController.formatName(MessageObject.getMedia(messageObject.messageOwner).first_name, MessageObject.getMedia(messageObject.messageOwner).last_name).replace('\n', ' ');
                 if (currentNameString.length() == 0) {
                     currentNameString = MessageObject.getMedia(messageObject.messageOwner).phone_number;
-                    if (currentNameString == null) {
+                    if (currentNameString == null || owpgController.isOwpengramStandInPhone((String) currentNameString)) {
                         currentNameString = "";
                     }
                 }

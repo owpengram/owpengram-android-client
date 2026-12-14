@@ -34,6 +34,7 @@ import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.MediaDataController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -476,7 +477,24 @@ public class OAuthSheet {
         };
         login.setOnClickListener(v -> {
             if (login.isLoading() || cancel.isLoading()) return;
-            if (r.request_phone_number) {
+            if (r.request_phone_number && MessagesController.getInstance(selectedAccount[0]).owpengramHidesPhones()) {
+                // OwpenGram email server: the phone scope is the email scope (claims email, email_verified), and the
+                // server hands the email over only with this consent.
+                final String email = org.telegram.owpengram.OwpengramIdentity.ownEmail(selectedAccount[0]);
+                new AlertDialog.Builder(context, fragment.getResourceProvider())
+                    .setTitle(getString(R.string.OwpgBotAuthEmail))
+                    .setMessage(AndroidUtilities.replaceTags(formatString(R.string.OwpgBotAuthEmailText, bot && !is_app ? UserObject.getUserName(r.bot) : domain, email)))
+                    .setNegativeButton(getString(R.string.BotAuthPhoneNumberDeny), (di, w) -> {
+                        allowPhoneNumber[0] = false;
+                        beforeAccept.run();
+                    })
+                    .setPositiveButton(getString(R.string.OwpgBotAuthEmailAccept), (di, w) -> {
+                        allowPhoneNumber[0] = true;
+                        beforeAccept.run();
+                    })
+                    .makeRed(AlertDialog.BUTTON_NEGATIVE)
+                    .show();
+            } else if (r.request_phone_number) {
                 final TLRPC.User selectedSelf = UserConfig.getInstance(selectedAccount[0]).getCurrentUser();
                 new AlertDialog.Builder(context, fragment.getResourceProvider())
                     .setTitle(getString(R.string.BotAuthPhoneNumber))

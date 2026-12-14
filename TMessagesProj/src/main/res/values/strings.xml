@@ -3570,6 +3570,21 @@
     <string name="EmailSignupPhoneFallbackTitle">Log in with phone number</string>
     <string name="EmailSignupPhoneFallbackMessage">Even if you log in with a phone number, you\'ll still need to link an email to your account right after — this server cannot deliver a real SMS code.\n\nUsing your real phone number here is not recommended for privacy.\n\nOnly use this if you already had an account on this server before email sign-up was turned on.</string>
     <string name="EmailSignupPhoneFallbackButton">Use phone number</string>
+    <!-- OwpenGram: email identity (English only, see release/EMAIL_IDENTITY_CONTRACT.md) -->
+    <string name="OwpgShareEmailTitle">Share Your Email</string>
+    <string name="OwpgShareEmailText">Share your email **%1$s** with **%2$s**?</string>
+    <string name="OwpgShareEmailTextNoEmail">Share your email address with **%1$s**?</string>
+    <string name="OwpgShareEmailButton">Share Email</string>
+    <string name="OwpgBotAuthEmail">Email</string>
+    <string name="OwpgBotAuthEmailText">**%1$s** wants to access your email **%2$s**.\n\nAllow access?</string>
+    <string name="OwpgBotAuthEmailAccept">Share My Email</string>
+    <string name="OwpgFindMeByEmail">Find Me by Email</string>
+    <string name="OwpgFindMeByEmailTitle">Who can find me by my email?</string>
+    <string name="OwpgFindMeByEmailInfo">People who enter your email address when adding a contact can find your account.</string>
+    <string name="OwpgNewContactEmailNotFound">No account with this email, or they don\'t allow being found by email.</string>
+    <string name="OwpgNewContactEmailFound">There is an account with this email.</string>
+    <string name="OwpgNewContactEmailInContacts">This person is already in your contacts. **View >**</string>
+    <string name="OwpgContactNoPhoneToShare">People on this server have no phone number to share. Send a link to their profile instead.</string>
     <string name="VerificationCodeSubtitle">Please check your email %1$s (don\'t forget the spam folder) and enter the code we just sent you.</string>
     <string name="CheckYourEmail">Check Your Email</string>
     <string name="CheckYourEmailSubtitle">Please enter the code we have sent to your email %1$s.</string>

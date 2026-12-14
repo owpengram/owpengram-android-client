@@ -44,6 +44,7 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
@@ -333,6 +334,15 @@ public class PhonebookShareAlert extends BottomSheet {
                 }
             }
         }
+        // OwpenGram email server: stand-in numbers are never shown, shared or saved to the phonebook
+        final MessagesController owpgController = MessagesController.getInstance(currentAccount);
+        if (owpgController.owpengramHidesPhones()) {
+            for (int a = phones.size() - 1; a >= 0; a--) {
+                if (owpgController.isOwpengramStandInPhone(phones.get(a).getValue(false))) {
+                    phones.remove(a);
+                }
+            }
+        }
         currentUser = new TLRPC.TL_userContact_old2();
         if (user != null) {
             currentUser.id = user.id;
@@ -341,7 +351,7 @@ public class PhonebookShareAlert extends BottomSheet {
             currentUser.status = user.status;
             currentUser.first_name = user.first_name;
             currentUser.last_name = user.last_name;
-            currentUser.phone = user.phone;
+            currentUser.phone = owpgController.isOwpengramStandInPhone(user.phone) ? "" : user.phone;
             if (vcard != null) {
                 currentUser.restriction_reason = vcard;
             }
