@@ -8448,8 +8448,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (!TextUtils.isEmpty(phone) && !owpgController.isOwpengramStandInPhone((String) phone)) {
                             phone = PhoneFormat.getInstance().format((String) phone);
                         } else if (owpgHidesPhones) {
+                            // v2: the person's email when it is visible to us, else the username
+                            final String owpgEmail = user != null ? owpgController.owpengramUserEmail(user) : null;
                             final String owpgUsername = user != null ? UserObject.getPublicUsername(user) : null;
-                            phone = owpgUsername != null ? "@" + owpgUsername : "";
+                            phone = owpgEmail != null ? owpgEmail : owpgUsername != null ? "@" + owpgUsername : "";
                         } else {
                             phone = getString("NumberUnknown", R.string.NumberUnknown);
                         }
