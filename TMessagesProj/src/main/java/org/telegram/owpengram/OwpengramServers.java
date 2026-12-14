@@ -504,6 +504,25 @@ public class OwpengramServers {
      * selected account when it matches. Returns the account index, or -1 if none.
      * Mirrors the desktop OwpengramHostForUrl / OwpengramAccountHost.
      */
+    /**
+     * True for a path on the server's link host that is one of the server's own web pages
+     * (terms, crypto checkout, built-in mini apps), not a username or invite link. None of
+     * these can be a username: they are shorter than the minimum or reserved by the server,
+     * which routes them ahead of usernames.
+     */
+    public static boolean isServerWebPagePath(String path) {
+        if (TextUtils.isEmpty(path)) {
+            return false;
+        }
+        String p = path.toLowerCase(Locale.US);
+        while (p.startsWith("/")) {
+            p = p.substring(1);
+        }
+        final int slash = p.indexOf('/');
+        final String first = slash >= 0 ? p.substring(0, slash) : p;
+        return "tos".equals(first) || "pay".equals(first) || "miniapps".equals(first);
+    }
+
     public static int findOwpengramAccountForHost(String host) {
         if (TextUtils.isEmpty(host)) {
             return -1;

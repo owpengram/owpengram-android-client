@@ -786,6 +786,14 @@ public class Browser {
         // account's me_url_prefix is internal — rewrite to t.me so the checks below
         // route it into the app instead of opening a browser.
         if (OwpengramServers.findOwpengramAccountForHost(host) >= 0) {
+            // Web pages the server itself serves on that host (terms, crypto checkout,
+            // built-in mini apps) are not usernames: open them in the browser.
+            if (OwpengramServers.isServerWebPagePath(uri.getPath())) {
+                if (forceBrowser != null) {
+                    forceBrowser[0] = true;
+                }
+                return false;
+            }
             uri = Uri.parse("https://t.me" + (TextUtils.isEmpty(uri.getPath()) ? "/" : uri.getPath()) + (TextUtils.isEmpty(uri.getQuery()) ? "" : "?" + uri.getQuery()));
             host = uri.getHost();
             host = host != null ? host.toLowerCase() : "";
