@@ -102,6 +102,7 @@ import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
+import org.telegram.ui.Adapters.BaseLocationAdapter;
 import org.telegram.ui.Adapters.LocationActivityAdapter;
 import org.telegram.ui.Adapters.LocationActivitySearchAdapter;
 import org.telegram.ui.Cells.GraySectionCell;
@@ -508,6 +509,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                     @Override
                     public void onSearchExpand() {
                         searching = true;
+                        showNearbyPlaces();
                     }
 
                     @Override
@@ -548,6 +550,10 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                             searchListView.setVisibility(View.VISIBLE);
                             searchInProgress = searchAdapter.getItemCount() == 0;
                         } else {
+                            // OwpenGram: with no text the places around the map's center are listed, if the server has them
+                            if (showNearbyPlaces()) {
+                                return;
+                            }
                             if (otherItem != null) {
                                 otherItem.setVisibility(View.VISIBLE);
                             }
@@ -558,6 +564,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                         }
                         updateEmptyView();
                         updateMapSnapshotRunning();
+                        searchAdapter.setPlacesLocation(getPlacesCenter());
                         searchAdapter.searchDelayed(text);
                     }
                 });
@@ -1199,6 +1206,10 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                     super.notifyDataSetChanged();
                 }
             };
+            if ((locationType == LOCATION_TYPE_SEND || locationType == LOCATION_TYPE_SEND_WITH_LIVE) && delegate != null) {
+                // OwpenGram: places from the server's venue bot (none on official Telegram)
+                searchAdapter.setPlacesSearch(currentAccount);
+            }
             searchAdapter.setDelegate(locations -> {
                 searchInProgress = false;
                 updateEmptyView();
@@ -1214,6 +1225,22 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             });
             searchListView.setOnItemClickListener((view, position) -> {
                 TLRPC.TL_messageMediaVenue object = searchAdapter.getItem(position);
+                if (BaseLocationAdapter.isPlace(object)) {
+                    // OwpenGram: a place from the venue bot is sent as a venue
+                    if (delegate == null) {
+                        return;
+                    }
+                    if (parentFragment != null && parentFragment.isInScheduleMode()) {
+                        AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> {
+                            delegate.didSelectLocation(object, locationType, notify, scheduleDate, 0);
+                            finishFragment();
+                        });
+                    } else {
+                        delegate.didSelectLocation(object, locationType, true, 0, 0);
+                        finishFragment();
+                    }
+                    return;
+                }
                 // a found address only moves the pin, it is sent or saved as the selected location
                 if (object != null && object.icon != null && this.map != null) {
                     userLocationMoved = true;
@@ -1724,6 +1751,43 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 FileLog.e(e);
             }
         }
+    }
+
+    /** OwpenGram: where to look for places, the map's center once the user has moved it, else the user's location. */
+    private Location getPlacesCenter() {
+        if (userLocationMoved && userLocation != null) {
+            return userLocation;
+        }
+        return myLocation;
+    }
+
+    /**
+     * OwpenGram: the search opened with no text lists the places around the map's center, from the server's venue bot
+     * (see LocationActivitySearchAdapter.setPlacesSearch). False when there are none to look for.
+     */
+    private boolean showNearbyPlaces() {
+        if (searchAdapter == null || searchListView == null || !searchAdapter.isPlacesSearchAvailable()) {
+            return false;
+        }
+        final Location center = getPlacesCenter();
+        if (center == null) {
+            return false;
+        }
+        searchAdapter.setPlacesLocation(center);
+        if (otherItem != null) {
+            otherItem.setVisibility(View.GONE);
+        }
+        listView.setVisibility(View.GONE);
+        mapViewClip.setVisibility(View.GONE);
+        if (searchListView.getAdapter() != searchAdapter) {
+            searchListView.setAdapter(searchAdapter);
+        }
+        searchListView.setVisibility(View.VISIBLE);
+        searchAdapter.searchNearbyPlaces();
+        searchInProgress = searchAdapter.getItemCount() == 0;
+        updateEmptyView();
+        updateMapSnapshotRunning();
+        return true;
     }
 
     private void updateEmptyView() {

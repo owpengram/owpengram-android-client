@@ -3230,6 +3230,7 @@
     <string name="Directions">Directions</string>
     <string name="GetDirections">Get Directions</string>
     <string name="NoPlacesFound">No places found</string>
+    <string name="NearbyVenue">Or choose a venue</string>
     <string name="SendLocation">Send my current location</string>
     <string name="SendLiveLocation">Share My Live Location for...</string>
     <string name="SendLiveLocationMenu">Share my Live Location</string>

@@ -10,14 +10,20 @@ package org.telegram.ui.Adapters;
 
 import android.location.Address;
 import android.location.Geocoder;
+import android.location.Location;
 import android.text.TextUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.LocationController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
+import org.telegram.owpengram.OwpengramServers;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.ui.Components.ListView.AdapterWithDiffUtils;
@@ -43,11 +49,18 @@ public abstract class BaseLocationAdapter extends AdapterWithDiffUtils {
     }
 
     protected ArrayList<TLRPC.TL_messageMediaVenue> locations = new ArrayList<>();
+    // OwpenGram: venues (places) from the server's venue bot, see setPlacesSearch
+    protected ArrayList<TLRPC.TL_messageMediaVenue> places = new ArrayList<>();
     private String lastFoundQuery;
     private BaseLocationAdapterDelegate delegate;
     private Runnable searchRunnable;
     private int searchId;
     protected boolean searchInProgress;
+    private boolean searchingAddresses;
+    private boolean searchingPlaces;
+    private int placesAccount = -1;
+    private Location placesLocation;
+    private int placesRequestId;
 
     public void destroy() {
         cancelSearch();
@@ -57,11 +70,40 @@ public abstract class BaseLocationAdapter extends AdapterWithDiffUtils {
         this.delegate = delegate;
     }
 
+    /**
+     * OwpenGram: lets this adapter look for places (venues) with the venue bot the account's server names in
+     * help.getConfig venue_search_username (an inline bot answering a query with venues, the built-in @geo on OwpenGram
+     * servers). Official Telegram accounts keep the stock picker without places.
+     */
+    public void setPlacesSearch(int account) {
+        placesAccount = account;
+    }
+
+    /** OwpenGram: where to look for places (the map's center); null searches them without a location. */
+    public void setPlacesLocation(Location location) {
+        placesLocation = location == null ? null : new Location(location);
+    }
+
+    public boolean isPlacesSearchAvailable() {
+        return placesAccount >= 0 && !OwpengramServers.accountUsesTelegram(placesAccount) && !TextUtils.isEmpty(MessagesController.getInstance(placesAccount).venueSearchBot);
+    }
+
+    /** OwpenGram: a venue from the venue bot (an inline result), not an address from the Geocoder. */
+    public static boolean isPlace(TLRPC.TL_messageMediaVenue venue) {
+        return venue != null && venue.query_id != 0 && venue.query_id != -1 && !TextUtils.isEmpty(venue.result_id);
+    }
+
     private void cancelSearch() {
         if (searchRunnable != null) {
             Utilities.searchQueue.cancelRunnable(searchRunnable);
             searchRunnable = null;
         }
+        if (placesRequestId != 0 && placesAccount >= 0) {
+            ConnectionsManager.getInstance(placesAccount).cancelRequest(placesRequestId, true);
+        }
+        placesRequestId = 0;
+        searchingAddresses = false;
+        searchingPlaces = false;
         searchId++;
     }
 
@@ -69,15 +111,139 @@ public abstract class BaseLocationAdapter extends AdapterWithDiffUtils {
         cancelSearch();
         if (TextUtils.isEmpty(query)) {
             locations.clear();
+            places.clear();
             searchInProgress = false;
             update(true);
         } else {
             searchInProgress = true;
             Utilities.searchQueue.postRunnable(searchRunnable = () -> AndroidUtilities.runOnUIThread(() -> {
                 searchRunnable = null;
-                searchLocations(query);
+                final int id = ++searchId;
+                searchingAddresses = true;
+                searchingPlaces = isPlacesSearchAvailable();
+                searchLocations(query, id);
+                if (searchingPlaces) {
+                    searchPlaces(query, id);
+                }
             }), 400);
         }
+    }
+
+    /** OwpenGram: the places around the location set with setPlacesLocation, no addresses (an empty search). */
+    public void searchNearbyPlaces() {
+        cancelSearch();
+        locations.clear();
+        lastFoundQuery = "";
+        if (!isPlacesSearchAvailable() || placesLocation == null) {
+            places.clear();
+            searchInProgress = false;
+            update(true);
+            return;
+        }
+        final int id = ++searchId;
+        searchInProgress = true;
+        searchingPlaces = true;
+        update(true);
+        searchPlaces("", id);
+    }
+
+    private void searchPlaces(final String query, final int id) {
+        final int account = placesAccount;
+        final MessagesController messagesController = MessagesController.getInstance(account);
+        final String botUsername = messagesController.venueSearchBot;
+        final TLObject object = messagesController.getUserOrChat(botUsername);
+        if (object instanceof TLRPC.User) {
+            requestPlaces((TLRPC.User) object, query, id);
+            return;
+        }
+        TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
+        req.username = botUsername;
+        placesRequestId = ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (id != searchId) {
+                return;
+            }
+            placesRequestId = 0;
+            TLRPC.User bot = null;
+            if (response instanceof TLRPC.TL_contacts_resolvedPeer) {
+                TLRPC.TL_contacts_resolvedPeer res = (TLRPC.TL_contacts_resolvedPeer) response;
+                messagesController.putUsers(res.users, false);
+                messagesController.putChats(res.chats, false);
+                MessagesStorage.getInstance(account).putUsersAndChats(res.users, res.chats, true, true);
+                if (res.peer != null && res.peer.user_id != 0) {
+                    bot = messagesController.getUser(res.peer.user_id);
+                }
+            }
+            if (bot != null && bot.bot) {
+                requestPlaces(bot, query, id);
+            } else {
+                onPlacesLoaded(id, new ArrayList<>());
+            }
+        }));
+    }
+
+    private void requestPlaces(TLRPC.User bot, final String query, final int id) {
+        final int account = placesAccount;
+        TLRPC.TL_messages_getInlineBotResults req = new TLRPC.TL_messages_getInlineBotResults();
+        req.bot = MessagesController.getInstance(account).getInputUser(bot);
+        req.query = query == null ? "" : query;
+        req.offset = "";
+        if (placesLocation != null) {
+            req.flags |= 1;
+            req.geo_point = new TLRPC.TL_inputGeoPoint();
+            req.geo_point.lat = AndroidUtilities.fixLocationCoord(placesLocation.getLatitude());
+            req.geo_point._long = AndroidUtilities.fixLocationCoord(placesLocation.getLongitude());
+        }
+        // no chat: the picked venue is sent as a venue, or put on a story as an inline result of any peer
+        req.peer = new TLRPC.TL_inputPeerEmpty();
+        placesRequestId = ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (id != searchId) {
+                return;
+            }
+            placesRequestId = 0;
+            final ArrayList<TLRPC.TL_messageMediaVenue> found = new ArrayList<>();
+            if (response instanceof TLRPC.messages_BotResults) {
+                TLRPC.messages_BotResults res = (TLRPC.messages_BotResults) response;
+                for (int a = 0, size = res.results.size(); a < size; a++) {
+                    TLRPC.BotInlineResult result = res.results.get(a);
+                    if (!"venue".equals(result.type) || !(result.send_message instanceof TLRPC.TL_botInlineMessageMediaVenue)) {
+                        continue;
+                    }
+                    TLRPC.TL_botInlineMessageMediaVenue mediaVenue = (TLRPC.TL_botInlineMessageMediaVenue) result.send_message;
+                    TLRPC.TL_messageMediaVenue venue = new TLRPC.TL_messageMediaVenue();
+                    venue.geo = mediaVenue.geo;
+                    venue.address = mediaVenue.address;
+                    venue.title = mediaVenue.title;
+                    venue.icon = "pin";
+                    venue.venue_type = mediaVenue.venue_type;
+                    venue.venue_id = mediaVenue.venue_id;
+                    venue.provider = mediaVenue.provider;
+                    venue.query_id = res.query_id;
+                    venue.result_id = result.id;
+                    if (venue.geo != null && !TextUtils.isEmpty(venue.title)) {
+                        found.add(venue);
+                    }
+                }
+            }
+            onPlacesLoaded(id, found);
+        }));
+    }
+
+    private void onPlacesLoaded(int id, ArrayList<TLRPC.TL_messageMediaVenue> found) {
+        if (id != searchId) {
+            return;
+        }
+        searchingPlaces = false;
+        places.clear();
+        places.addAll(found);
+        onSearchPartDone();
+    }
+
+    private void onSearchPartDone() {
+        searchInProgress = searchingAddresses || searchingPlaces;
+        if (!searchInProgress && delegate != null) {
+            delegate.didLoadSearchResult(locations);
+        }
+        update(true);
     }
 
     public boolean isSearching() {
@@ -89,8 +255,8 @@ public abstract class BaseLocationAdapter extends AdapterWithDiffUtils {
     }
 
     // Addresses come from the Geocoder: the venue bot (Foursquare) is gone
-    private void searchLocations(final String query) {
-        final int id = ++searchId;
+    // (OwpenGram: places from the server's venue bot come with them, see searchPlaces)
+    private void searchLocations(final String query, final int id) {
         final Locale locale = LocaleController.getInstance().getCurrentLocale();
         final Locale englishLocale = stories ?  locale.getLanguage().contains("en") ? locale : Locale.US : null;
         Utilities.globalQueue.postRunnable(() -> {
@@ -363,14 +529,11 @@ public abstract class BaseLocationAdapter extends AdapterWithDiffUtils {
                 if (id != searchId) {
                     return;
                 }
-                searchInProgress = false;
+                searchingAddresses = false;
                 lastFoundQuery = query;
                 BaseLocationAdapter.this.locations.clear();
                 BaseLocationAdapter.this.locations.addAll(locations);
-                if (delegate != null) {
-                    delegate.didLoadSearchResult(BaseLocationAdapter.this.locations);
-                }
-                update(true);
+                onSearchPartDone();
             });
         });
     }

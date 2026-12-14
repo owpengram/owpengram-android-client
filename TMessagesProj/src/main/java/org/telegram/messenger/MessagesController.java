@@ -553,6 +553,9 @@ public class MessagesController extends BaseController implements NotificationCe
     public volatile boolean databaseMigrationEnabled = true;
     public String gifSearchBot;
     public String imageSearchBot;
+    // OwpenGram: help.getConfig venue_search_username, the inline bot the location picker asks for places
+    // (BaseLocationAdapter, self-hosted servers only)
+    public String venueSearchBot;
     public String dcDomainName;
     public int webFileDatacenterId;
     public String suggestedLangCode;
@@ -1694,6 +1697,7 @@ public class MessagesController extends BaseController implements NotificationCe
         proxyDialogAddress = mainPreferences.getString("proxyDialogAddress", null);
         gifSearchBot = mainPreferences.getString("gifSearchBot", "gif");
         imageSearchBot = mainPreferences.getString("imageSearchBot", org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount) ? "pic" : "");
+        venueSearchBot = mainPreferences.getString("venueSearchBot", "");
         blockedCountry = mainPreferences.getBoolean("blockedCountry", false);
         suggestedLangCode = mainPreferences.getString("suggestedLangCode", "en");
         showFiltersTooltip = mainPreferences.getBoolean("showFiltersTooltip", false);
@@ -3779,6 +3783,7 @@ public class MessagesController extends BaseController implements NotificationCe
             } else if (TextUtils.isEmpty(imageSearchBot)) {
                 imageSearchBot = "pic";
             }
+            venueSearchBot = config.venue_search_username != null ? config.venue_search_username : "";
             blockedCountry = config.blocked_mode;
             dcDomainName = config.dc_txt_domain_name;
             webFileDatacenterId = config.webfile_dc_id;
@@ -3868,6 +3873,7 @@ public class MessagesController extends BaseController implements NotificationCe
             editor.putBoolean("blockedCountry", blockedCountry);
             editor.putString("gifSearchBot", gifSearchBot);
             editor.putString("imageSearchBot", imageSearchBot);
+            editor.putString("venueSearchBot", venueSearchBot);
             editor.putString("dcDomainName2", dcDomainName);
             editor.putInt("webFileDatacenterId", webFileDatacenterId);
             editor.putString("suggestedLangCode", suggestedLangCode);

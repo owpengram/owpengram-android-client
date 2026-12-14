@@ -49,15 +49,28 @@ public class LocationActivitySearchAdapter extends BaseLocationAdapter {
         globalGradientView.setIsSingleCell(true);
     }
 
+    // OwpenGram: addresses (the Geocoder) under "Location on map", then places (the server's venue bot) under
+    // "Or choose a venue"; places alone (a nearby search) have no header
     @Override
     public int getItemCount() {
-        if (locations.isEmpty()) {
+        if (locations.isEmpty() && places.isEmpty()) {
             return isSearching() ? 3 : 0;
         }
-        return 1 + locations.size();
+        return getLocationsCount() + getPlacesCount();
     }
 
-    public boolean isEmpty() { return locations.isEmpty(); }
+    private int getLocationsCount() {
+        return locations.isEmpty() ? 0 : 1 + locations.size();
+    }
+
+    private int getPlacesCount() {
+        if (places.isEmpty()) {
+            return 0;
+        }
+        return (locations.isEmpty() ? 0 : 1) + places.size();
+    }
+
+    public boolean isEmpty() { return locations.isEmpty() && places.isEmpty(); }
 
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
@@ -74,10 +87,14 @@ public class LocationActivitySearchAdapter extends BaseLocationAdapter {
     public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
         if (holder.getItemViewType() == VIEW_TYPE_LOCATION) {
             final TLRPC.TL_messageMediaVenue place = getItem(position);
+            int color = place != null ? 2 : position;
+            if (place != null && isPlace(place)) {
+                color = places.indexOf(place);
+            }
             LocationCell locationCell = (LocationCell) holder.itemView;
-            locationCell.setLocation(place, place != null ? 2 : position, position != getItemCount() - 1);
+            locationCell.setLocation(place, color, position != getItemCount() - 1 && position + 1 != getLocationsCount());
         } else if (holder.getItemViewType() == VIEW_TYPE_SECTION) {
-            ((GraySectionCell) holder.itemView).setText(LocaleController.getString(R.string.LocationOnMap));
+            ((GraySectionCell) holder.itemView).setText(position == 0 && !locations.isEmpty() ? LocaleController.getString(R.string.LocationOnMap) : LocaleController.getString(R.string.NearbyVenue));
         }
     }
 
@@ -86,16 +103,28 @@ public class LocationActivitySearchAdapter extends BaseLocationAdapter {
         if (position == 0 && !locations.isEmpty()) {
             return VIEW_TYPE_SECTION;
         }
+        if (!locations.isEmpty() && !places.isEmpty() && position == getLocationsCount()) {
+            return VIEW_TYPE_SECTION;
+        }
         return VIEW_TYPE_LOCATION;
     }
 
     public TLRPC.TL_messageMediaVenue getItem(int position) {
-        if (locations.isEmpty()) {
+        if (locations.isEmpty() && places.isEmpty()) {
             return null;
         }
-        position--;
-        if (position >= 0 && position < locations.size()) {
-            return locations.get(position);
+        if (!locations.isEmpty()) {
+            position--;
+            if (position >= 0 && position < locations.size()) {
+                return locations.get(position);
+            }
+            position -= locations.size();
+            if (!places.isEmpty()) {
+                position--;
+            }
+        }
+        if (position >= 0 && position < places.size()) {
+            return places.get(position);
         }
         return null;
     }
