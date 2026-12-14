@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
 
 import android.graphics.Bitmap;
@@ -12,7 +14,9 @@ import android.graphics.Bitmap;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
 
@@ -555,6 +559,157 @@ public class OwpengramServers {
     public static String serverNameForAccount(int accountNum) {
         OwpengramServer s = getServerForAccount(accountNum);
         return (s != null) ? s.name : null;
+    }
+
+    // --- Paid product names: "<server> Premium" / "<server> Stars" ---
+    //
+    // Stock strings call the paid products "Telegram Premium" / "Telegram Stars". An account
+    // that is not on official Telegram (see accountUsesTelegram) gets them named after its
+    // server instead: "OwpenGram Premium", "MyServer Stars". LocaleController runs every
+    // string template through brandPaidProducts(UserConfig.selectedAccount, ...), so stock
+    // call sites need no change; premiumName/starsName/brandPremium are for code that holds
+    // a specific account. Telegram accounts always get the stock strings.
+    //
+    // What is rewritten: the English "Telegram Premium" / "Telegram Stars" anywhere in a
+    // string; the current language's TelegramPremium / TelegramStars label anywhere in a
+    // string when that label keeps the word "Telegram" ("Telegram" -> server name, so
+    // e.g. "Звёзды Telegram" -> "Звёзды OwpenGram"); and a string that is exactly that
+    // label in a language that translates "Telegram" too (-> "<server> Premium").
+
+    private static final String EN_PREMIUM = "Telegram Premium";
+    private static final String EN_STARS = "Telegram Stars";
+
+    /** Whether the account's paid products carry its server's name instead of "Telegram". */
+    public static boolean brandsPaidProducts(int accountNum) {
+        return accountNum >= 0 && accountNum < UserConfig.MAX_ACCOUNT_COUNT && !accountUsesTelegram(accountNum);
+    }
+
+    /** "Telegram Premium" (localized) on Telegram, else "<server> Premium". */
+    public static String premiumName(int accountNum) {
+        String label = LocaleController.getInstance().owpengramPaidProductLabels()[0];
+        return brandsPaidProducts(accountNum) ? brandedLabel(label, paidProductBrand(accountNum), "Premium") : label;
+    }
+
+    /** "Telegram Stars" (localized) on Telegram, else "<server> Stars". */
+    public static String starsName(int accountNum) {
+        String label = LocaleController.getInstance().owpengramPaidProductLabels()[1];
+        return brandsPaidProducts(accountNum) ? brandedLabel(label, paidProductBrand(accountNum), "Stars") : label;
+    }
+
+    /** {@link #brandPremium} for plain strings (LocaleController's hook). Null-safe. */
+    public static String brandPaidProducts(int accountNum, String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        CharSequence branded = brandPremium(accountNum, text);
+        return branded == text ? text : branded.toString();
+    }
+
+    /**
+     * Rewrites an already-localized text so the paid products carry the account's server
+     * name (see above). Returns {@code text} itself when nothing changes, and always on
+     * Telegram accounts. Spans of a Spanned text are kept.
+     */
+    public static CharSequence brandPremium(int accountNum, CharSequence text) {
+        if (TextUtils.isEmpty(text)) {
+            return text;
+        }
+        final String s = text.toString();
+        final String[] labels = LocaleController.getInstance().owpengramPaidProductLabels();
+        final String premiumLabel = labels[0], starsLabel = labels[1];
+        final boolean exactPremium = s.equals(premiumLabel) && isProductLabel(premiumLabel);
+        final boolean exactStars = s.equals(starsLabel) && isProductLabel(starsLabel);
+        if (!exactPremium && !exactStars && !mentionsPaidProduct(s, premiumLabel, starsLabel)) {
+            return text;
+        }
+        if (!brandsPaidProducts(accountNum)) {
+            return text;
+        }
+        final String brand = paidProductBrand(accountNum);
+        final String premium = brandedLabel(premiumLabel, brand, "Premium");
+        final String stars = brandedLabel(starsLabel, brand, "Stars");
+        if (exactPremium) {
+            return premium;
+        }
+        if (exactStars) {
+            return stars;
+        }
+        CharSequence out = text;
+        out = replaceAll(out, EN_PREMIUM, brand + " Premium");
+        out = replaceAll(out, EN_STARS, brand + " Stars");
+        if (hasTelegramWord(premiumLabel) && !EN_PREMIUM.equals(premiumLabel)) {
+            out = replaceAll(out, premiumLabel, premium);
+        }
+        if (hasTelegramWord(starsLabel) && !EN_STARS.equals(starsLabel)) {
+            out = replaceAll(out, starsLabel, stars);
+        }
+        return out;
+    }
+
+    private static boolean hasTelegramWord(String label) {
+        return label != null && label.contains("Telegram");
+    }
+
+    // A label that translates "Telegram" away ("텔레그램 프리미엄") is matched only as a whole
+    // string, and only if it is more than one word, so a plain "Premium" label in some
+    // language never turns every other "Premium" string into "<server> Premium".
+    private static boolean isProductLabel(String label) {
+        return label != null && (hasTelegramWord(label) || label.trim().indexOf(' ') > 0);
+    }
+
+    private static boolean mentionsPaidProduct(String s, String premiumLabel, String starsLabel) {
+        if (!s.contains("Telegram")) {
+            return false;
+        }
+        return s.contains(EN_PREMIUM) || s.contains(EN_STARS)
+                || (hasTelegramWord(premiumLabel) && s.contains(premiumLabel))
+                || (hasTelegramWord(starsLabel) && s.contains(starsLabel));
+    }
+
+    private static String brandedLabel(String localizedLabel, String brand, String product) {
+        if (hasTelegramWord(localizedLabel)) {
+            return localizedLabel.replace("Telegram", brand);
+        }
+        return brand + " " + product;
+    }
+
+    /** The account's server name for product names; the app name when the server is unknown. */
+    private static String paidProductBrand(int accountNum) {
+        String name = serverNameForAccount(accountNum);
+        if (name != null) {
+            name = name.trim();
+        }
+        if (TextUtils.isEmpty(name)) {
+            name = LocaleController.getStringUnbranded(R.string.AppName);
+        }
+        // Branded text is spliced into String.format templates: a '%' in a server name must not
+        // become a format specifier.
+        return name.replace('%', '％');
+    }
+
+    private static CharSequence replaceAll(CharSequence text, String target, String replacement) {
+        if (TextUtils.isEmpty(target)) {
+            return text;
+        }
+        if (!(text instanceof Spanned)) {
+            String s = text.toString();
+            return s.contains(target) ? s.replace(target, replacement) : text;
+        }
+        SpannableStringBuilder sb = null;
+        int from = 0;
+        while (true) {
+            String current = sb != null ? sb.toString() : text.toString();
+            int index = current.indexOf(target, from);
+            if (index < 0) {
+                break;
+            }
+            if (sb == null) {
+                sb = new SpannableStringBuilder(text);
+            }
+            sb.replace(index, index + target.length(), replacement);
+            from = index + replacement.length();
+        }
+        return sb != null ? sb : text;
     }
 
     // --- Account limits (mirrors desktop: premium cap is Telegram-only) ---

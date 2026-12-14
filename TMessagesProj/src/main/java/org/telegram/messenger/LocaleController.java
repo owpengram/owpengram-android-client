@@ -1622,6 +1622,7 @@ public class LocaleController {
             if (value == null) {
                 value = getInstance().getLocalizedString(key + "_other");
             }
+            value = OwpengramServers.brandPaidProducts(UserConfig.selectedAccount, value);
             value = value.replace("%d", "%1$s");
             value = value.replace("%1$d", "%1$s");
 
@@ -4821,8 +4822,53 @@ public class LocaleController {
         return localizationInternal.getByResName(key);
     }
 
+    // OwpenGram: every string template handed out (getString, formatString, formatSpannable,
+    // getPluralString, formatPluralString*) names the paid products after the selected account's
+    // server: "Telegram Premium"/"Telegram Stars" -> "<server> Premium"/"<server> Stars" when that
+    // account is not on official Telegram (OwpengramServers.brandPaidProducts). Templates are
+    // rewritten before formatting, so arguments (user names etc.) are never touched.
     @Nullable
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        return OwpengramServers.brandPaidProducts(UserConfig.selectedAccount, getStringV2Raw(key, stringRes, fallback));
+    }
+
+    /** OwpenGram: the localized string exactly as stock returns it, without the paid-product branding. */
+    public static String getStringUnbranded(@StringRes int res) {
+        final String value = getInstance().getStringV2Raw(null, res, null);
+        return value != null ? value : "LOC_ERR:" + res;
+    }
+
+    private static final class PaidProductLabels {
+        final Localization external, internal;
+        final String[] labels;
+
+        PaidProductLabels(Localization external, Localization internal, String premium, String stars) {
+            this.external = external;
+            this.internal = internal;
+            this.labels = new String[] { premium, stars };
+        }
+    }
+    private volatile PaidProductLabels paidProductLabels;
+
+    /**
+     * OwpenGram: the current language's unbranded TelegramPremium / TelegramStars labels,
+     * {premium, stars}; cached until the language tables are replaced. Shared array: do not modify.
+     */
+    public String[] owpengramPaidProductLabels() {
+        PaidProductLabels c = paidProductLabels;
+        if (c == null || c.external != localizationExternal || c.internal != localizationInternal) {
+            final String premium = getStringV2Raw(null, R.string.TelegramPremium, null);
+            final String stars = getStringV2Raw(null, R.string.TelegramStars, null);
+            c = new PaidProductLabels(localizationExternal, localizationInternal,
+                TextUtils.isEmpty(premium) ? "Telegram Premium" : premium,
+                TextUtils.isEmpty(stars) ? "Telegram Stars" : stars);
+            paidProductLabels = c;
+        }
+        return c.labels;
+    }
+
+    @Nullable
+    private String getStringV2Raw(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
