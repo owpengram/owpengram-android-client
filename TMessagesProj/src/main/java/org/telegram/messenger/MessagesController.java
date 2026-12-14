@@ -602,6 +602,17 @@ public class MessagesController extends BaseController implements NotificationCe
      * OwpenGram: how the account's own phone is shown -- its signup email on
      * an email-signup account (see owpengramAccountEmail), else the number.
      */
+    /**
+     * OwpenGram: whether this is the own account on an email-signup server, whose phone is only a
+     * stand-in for the login email (owpengramAccountEmail): show and copy the email, never offer
+     * to change the number.
+     */
+    public boolean owpengramOwnEmailIdentity(TLRPC.User user) {
+        return user != null && UserObject.isUserSelf(user) && emailSignupEnabled
+                && !TextUtils.isEmpty(owpengramAccountEmail)
+                && user.phone != null && user.phone.startsWith("888");
+    }
+
     public String formatOwnPhone(TLRPC.User user) {
         if (user != null && UserObject.isUserSelf(user) && !TextUtils.isEmpty(owpengramAccountEmail)) {
             return owpengramAccountEmail;

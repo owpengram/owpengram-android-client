@@ -17189,10 +17189,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     /** OwpenGram: the own account's phone row shows its login email (email-signup servers). */
     private boolean owpengramShowsOwnEmail(TLRPC.User user) {
-        return user != null && UserObject.isUserSelf(user)
-                && user.phone != null && user.phone.startsWith("888")
-                && org.telegram.owpengram.OwpengramServers.serverHasEmailSignup(currentAccount)
-                && !TextUtils.isEmpty(getMessagesController().owpengramAccountEmail);
+        return getMessagesController().owpengramOwnEmailIdentity(user);
     }
 
     private boolean editRow(View view, int position) {
@@ -17227,6 +17224,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (textToCopy != null) textToCopy = "@" + textToCopy;
             copyButton = getString(R.string.ProfileCopyUsername);
             copiedText = getString(R.string.UsernameCopied);
+        } else if (position == phoneRow && getMessagesController().owpengramOwnEmailIdentity(user)) {
+            textToCopy = getMessagesController().owpengramAccountEmail;
+            copiedText = getString(R.string.TextCopied);
         } else if (position == phoneRow) {
             textToCopy = user.phone;
             copiedText = getString(R.string.PhoneCopied);
@@ -17325,7 +17325,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             itemOptions.add(R.drawable.msg_edit, getString(R.string.ProfileEditBio), () -> {
                 presentFragment(new UserInfoActivity());
             });
-        } else if (position == phoneRow) {
+        } else if (position == phoneRow && !getMessagesController().owpengramOwnEmailIdentity(user)) {
             itemOptions.add(R.drawable.menu_storage_path, getString(R.string.ProfilePhoneEdit), () -> {
                 presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER));
             });
