@@ -90,6 +90,7 @@ import org.telegram.ui.Components.CircularProgressDrawable;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.ContextProgressView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.OutlineEditText;
@@ -155,6 +156,11 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
     private FrameLayout doneButtonContainer;
     private TextView plusTextView;
 
+    // OwpenGram email server: a contact is found by email (encoded like the login, EmailSignupPhone) instead of a number
+    private boolean owpgEmailMode;
+    private EditTextBoldCursor owpgEmailField;
+    private Runnable owpgResolveRunnable;
+
     private AccountInfo account;
     private LinkSpanDrawable.LinksTextView accountTextView;
     private OutlineTextContainerView accountOutlineView;
@@ -214,6 +220,11 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         }
         frameLayout.addView(lastNameField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 58, Gravity.LEFT | Gravity.TOP, 0, 68, 0, 0));
         lastNameField.getEditText().setOnEditorActionListener((textView, i, keyEvent) -> {
+            if (i == EditorInfo.IME_ACTION_NEXT && owpgEmailField != null) {
+                owpgEmailField.requestFocus();
+                owpgEmailField.setSelection(owpgEmailField.length());
+                return true;
+            }
             if (i == EditorInfo.IME_ACTION_NEXT) {
                 codeField.requestFocus();
                 codeField.setSelection(codeField.length());
@@ -586,6 +597,48 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
             return false;
         });
 
+        owpgEmailMode = MessagesController.getInstance(currentAccount).owpengramEmailIdentity();
+        if (owpgEmailMode) {
+            // OwpenGram email server: the number field is an email field (EMAIL_IDENTITY_CONTRACT.md, "Add contact")
+            linearLayout.setVisibility(View.GONE);
+            phoneOutlineView.setText(getString(R.string.PassportEmail));
+            owpgEmailField = new EditTextBoldCursor(context);
+            ThemeBind.textColor(owpgEmailField, Theme.key_windowBackgroundWhiteBlackText);
+            owpgEmailField.setCursorSize(dp(20));
+            owpgEmailField.setCursorWidth(1.5f);
+            owpgEmailField.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            owpgEmailField.setMaxLines(1);
+            owpgEmailField.setSingleLine(true);
+            owpgEmailField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+            owpgEmailField.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            owpgEmailField.setBackground(null);
+            owpgEmailField.setPadding(dp(16), dp(16), dp(40), dp(16));
+            owpgEmailField.setOnFocusChangeListener((v, hasFocus) -> phoneOutlineView.animateSelection(hasFocus ? 1f : 0f));
+            phoneOutlineView.attachEditText(owpgEmailField);
+            phoneOutlineView.addView(owpgEmailField, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+            owpgEmailField.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    owpgEmailChanged();
+                }
+            });
+            owpgEmailField.setOnEditorActionListener((textView, i, keyEvent) -> {
+                if (i == EditorInfo.IME_ACTION_DONE || i == EditorInfo.IME_ACTION_NEXT) {
+                    doneButtonContainer.callOnClick();
+                    return true;
+                }
+                return false;
+            });
+        }
+
         phoneStatusView = new ImageView(context);
         phoneStatusView.setScaleX(0.5f);
         phoneStatusView.setScaleY(0.5f);
@@ -617,6 +670,9 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         ScaleStateListAnimator.apply(checkLayout, .0125f, 1.2f);
         ThemeBind.selectorBackground(checkLayout, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 6, 6), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         contentLayout.addView(checkLayout, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 5, 0, 0));
+        if (owpgEmailMode) {
+            checkLayout.setVisibility(View.GONE); // OwpenGram email server: nothing to save to the phonebook
+        }
 
 //        accountTextView = TextHelper.makeLinkTextView(context, 15, Theme.key_windowBackgroundWhiteBlackText, false, resourcesProvider);
 //        accountTextView.setText("Phone");
@@ -880,6 +936,9 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
     }
 
     private void updatedTextPhone() {
+        if (owpgEmailMode) {
+            return;
+        }
         final String phone = (codeField.getText().toString() + phoneField.getText().toString()).replaceAll("[^\\d]+", "");
         boolean isFull = false;
         for (int i = Math.min(3, phone.length()); i >= 0; i--) {
@@ -1010,6 +1069,88 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         }
     }
 
+    /** OwpenGram email server: looks the typed email up (contacts.resolvePhone with the encoded email) once it looks complete. */
+    private void owpgEmailChanged() {
+        if (owpgResolveRunnable != null) {
+            AndroidUtilities.cancelRunOnUIThread(owpgResolveRunnable);
+            owpgResolveRunnable = null;
+        }
+        final String text = owpgEmailField.getText().toString().trim();
+        final String encoded = text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}") ? org.telegram.owpengram.EmailSignupPhone.encode(text) : null;
+        if (encoded == null) {
+            owpgResolveEmail(null);
+            return;
+        }
+        AndroidUtilities.runOnUIThread(owpgResolveRunnable = () -> {
+            owpgResolveRunnable = null;
+            owpgResolveEmail(encoded);
+        }, 600);
+    }
+
+    private void owpgResolveEmail(final String encoded) {
+        if (requestingPhoneId >= 0) {
+            ConnectionsManager.getInstance(currentAccount).cancelRequest(requestingPhoneId, true);
+            requestingPhoneId = -1;
+        }
+        if (encoded == null) {
+            phoneStatusView.animate()
+                .scaleX(0.5f).scaleY(0.5f)
+                .alpha(0.0f)
+                .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                .setDuration(420)
+                .start();
+            underPhoneTextView.setText("");
+            updateBottomTranslation(true);
+            return;
+        }
+        phoneStatusView.animate()
+            .scaleX(1.0f).scaleY(1.0f)
+            .alpha(1.0f)
+            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+            .setDuration(420)
+            .start();
+        phoneStatusView.setImageDrawable(new CircularProgressDrawable(dp(30), dp(3), getThemedColor(Theme.key_dialogTextBlue)));
+        underPhoneTextView.setText("");
+        updateBottomTranslation(true);
+
+        final TLRPC.TL_contacts_resolvePhone req = new TLRPC.TL_contacts_resolvePhone();
+        req.phone = encoded;
+        requestingPhoneId = ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            requestingPhoneId = -1;
+            TLRPC.User user = null;
+            if (res instanceof TLRPC.TL_contacts_resolvedPeer) {
+                final TLRPC.TL_contacts_resolvedPeer r = (TLRPC.TL_contacts_resolvedPeer) res;
+                MessagesController.getInstance(currentAccount).putUsers(r.users, false);
+                MessagesController.getInstance(currentAccount).putChats(r.chats, false);
+                final long did = DialogObject.getPeerDialogId(r.peer);
+                if (did > 0) {
+                    user = MessagesController.getInstance(currentAccount).getUser(did);
+                }
+            }
+            if (user == null) {
+                phoneStatusView.setImageDrawable(null);
+                underPhoneTextView.setText(getString(R.string.OwpgNewContactEmailNotFound));
+            } else {
+                final Drawable drawable = getContext().getResources().getDrawable(R.drawable.msg_text_check).mutate();
+                ThemeBind.drawableColorFilter(phoneStatusView, drawable, Theme.key_windowBackgroundWhiteBlueIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
+                phoneStatusView.setImageDrawable(drawable);
+                if (user.contact) {
+                    final long userId = user.id;
+                    underPhoneTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.OwpgNewContactEmailInContacts), () -> {
+                        dismiss();
+                        final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
+                        if (lastFragment != null) {
+                            lastFragment.presentFragment(ProfileActivity.of(userId));
+                        }
+                    }), true, dp(8f / 3f), dp(1)));
+                } else {
+                    underPhoneTextView.setText(getString(R.string.OwpgNewContactEmailFound));
+                }
+            }
+            updateBottomTranslation(false);
+        }));
+    }
+
     private void doOnDone() {
         if (donePressed || parentFragment == null || parentFragment.getParentActivity() == null) {
             return;
@@ -1020,6 +1161,18 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
                 v.vibrate(200);
             }
             AndroidUtilities.shakeView(firstNameField);
+            return;
+        }
+        if (owpgEmailMode) {
+            if (org.telegram.owpengram.EmailSignupPhone.encode(owpgEmailField.getText().toString()) == null) {
+                final Vibrator v = (Vibrator) parentFragment.getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null) {
+                    v.vibrate(200);
+                }
+                AndroidUtilities.shakeView(phoneOutlineView);
+                return;
+            }
+            done();
             return;
         }
         if (codeField.length() == 0) {
@@ -1055,7 +1208,7 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         donePressed = true;
         showEditDoneProgress(true, true);
 
-        final String phone = "+" + codeField.getText().toString() + phoneField.getText().toString();
+        final String phone = owpgEmailMode ? org.telegram.owpengram.EmailSignupPhone.encode(owpgEmailField.getText().toString()) : "+" + codeField.getText().toString() + phoneField.getText().toString();
         final String firstName = firstNameField.getEditText().getText().toString();
         final String lastName = lastNameField.getEditText().getText().toString();
         final String notes = notesField.getVisibility() == View.VISIBLE ? notesField.getEditText().getText().toString() : "";
@@ -1085,6 +1238,13 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
                             return;
                         }
                         showEditDoneProgress(false, true);
+                        if (owpgEmailMode) {
+                            new AlertDialog.Builder(parentFragment.getParentActivity(), resourcesProvider)
+                                .setMessage(getString(R.string.OwpgNewContactEmailNotFound))
+                                .setPositiveButton(getString(R.string.OK), null)
+                                .show();
+                            return;
+                        }
                         AlertsCreator.createContactInviteDialog(parentFragment, inputPhoneContact.first_name, inputPhoneContact.last_name, inputPhoneContact.phone);
                     }
                 } else {

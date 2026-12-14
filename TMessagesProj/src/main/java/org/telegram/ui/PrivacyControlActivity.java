@@ -482,6 +482,14 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         this(type, false);
     }
 
+    /**
+     * OwpenGram: on a server whose numbers are stand-ins (email server) the phone number screen is only "who can find
+     * me by email" (privacyKeyAddedByPhone): the number's own visibility means nothing there and is kept at Nobody.
+     */
+    private boolean owpgFindByEmail() {
+        return rulesType == PRIVACY_RULES_TYPE_PHONE && getMessagesController().owpengramHidesPhones();
+    }
+
     public PrivacyControlActivity(int type, boolean load) {
         super();
         rulesType = type;
@@ -538,7 +546,9 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         }
 
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
+        if (owpgFindByEmail()) {
+            simpleActionBar.setTitle(LocaleController.getString(R.string.OwpgFindMeByEmail));
+        } else if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
             simpleActionBar.setTitle(LocaleController.getString(R.string.PrivacyPhone));
         } else if (rulesType == PRIVACY_RULES_TYPE_FORWARDS) {
             simpleActionBar.setTitle(LocaleController.getString(R.string.PrivacyForwards));
@@ -1367,6 +1377,9 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                 doneButton.setActive(false, false);
             }
         }
+        if (owpgFindByEmail()) {
+            currentType = TYPE_NOBODY;
+        }
         initialPlus.clear();
         initialMinus.clear();
         initialRulesType = currentType;
@@ -1509,6 +1522,20 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         giftTypesInfoRow = -1;
 
         rowCount = 0;
+        if (owpgFindByEmail()) {
+            // OwpenGram email server: only the "find me by email" choice (see owpgFindByEmail)
+            sectionRow = -1;
+            everybodyRow = -1;
+            myContactsRow = -1;
+            phoneSectionRow = rowCount++;
+            phoneEverybodyRow = rowCount++;
+            phoneContactsRow = rowCount++;
+            detailRow = rowCount++;
+            if (listAdapter != null) {
+                listAdapter.notifyDataSetChanged();
+            }
+            return;
+        }
         if (rulesType == PRIVACY_RULES_TYPE_GIFTS) {
             showGiftIconRow = rowCount++;
             showGiftIconInfoRow = rowCount++;
@@ -2048,6 +2075,8 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                                 updateRows(true);
                             }, null, false, false, getResourceProvider()).create());
                         }), true));
+                    } else if (position == detailRow && owpgFindByEmail()) {
+                        privacyCell.setText(LocaleController.getString(R.string.OwpgFindMeByEmailInfo));
                     } else if (position == detailRow) {
                         if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
                             if (prevSubtypeContacts = (currentType == TYPE_NOBODY && currentSubType == 1)) {
@@ -2189,7 +2218,7 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                     } else if (position == p2pSectionRow) {
                         headerCell.setText(LocaleController.getString(R.string.PrivacyP2PHeader));
                     } else if (position == phoneSectionRow) {
-                        headerCell.setText(LocaleController.getString(R.string.PrivacyPhoneTitle2));
+                        headerCell.setText(LocaleController.getString(owpgFindByEmail() ? R.string.OwpgFindMeByEmailTitle : R.string.PrivacyPhoneTitle2));
                     } else if (position == priceHeaderRow) {
                         headerCell.setText(getString(R.string.PrivateMessagesPriceHeader));
                     } else if (position == giftTypesHeaderRow) {
