@@ -50,6 +50,7 @@ import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
+import org.telegram.owpengram.OwpengramServers;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.RequestDelegate;
 import org.telegram.tgnet.TLObject;
@@ -754,7 +755,11 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                 } else {
                     searchingContextUsername = username;
                     TLObject object = messagesController.getUserOrChat(searchingContextUsername);
-                    if (object instanceof TLRPC.User) {
+                    // OwpenGram: a self-hosted server may send a bot without its inline flags (bot_inline_placeholder,
+                    // bot_inline_geo) in some lists (history, difference, search); such a cached copy would make an
+                    // inline bot look like a plain one and no query is ever sent, so it is resolved again
+                    final boolean staleInlineBot = object instanceof TLRPC.User && ((TLRPC.User) object).bot && ((TLRPC.User) object).bot_inline_placeholder == null && !OwpengramServers.accountUsesTelegram(currentAccount);
+                    if (object instanceof TLRPC.User && !staleInlineBot) {
                         processFoundUser((TLRPC.User) object);
                     } else {
                         TLRPC.TL_contacts_resolveUsername req = new TLRPC.TL_contacts_resolveUsername();
