@@ -189,7 +189,8 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
         });
 
         ActionBarMenu menu = actionBar.createMenu();
-        if (allowSearchImages) {
+        // OwpenGram: no web search on a server without an image search bot
+        if (allowSearchImages && getMessagesController().isImageSearchAvailable()) {
             menu.addItem(2, R.drawable.outline_header_search).setContentDescription(LocaleController.getString(R.string.Search));
         }
         ActionBarMenuItem menuItem = menu.addItem(0, R.drawable.ic_ab_other);

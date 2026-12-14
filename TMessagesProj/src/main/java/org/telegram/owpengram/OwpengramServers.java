@@ -336,7 +336,7 @@ public class OwpengramServers {
      * Telegram data centers; an account whose stored server no longer exists
      * keeps the custom server's config, so it is not Telegram.
      */
-    private static boolean accountUsesTelegram(int accountNum) {
+    public static boolean accountUsesTelegram(int accountNum) {
         if (!hasServerForAccount(accountNum)) {
             return true;
         }

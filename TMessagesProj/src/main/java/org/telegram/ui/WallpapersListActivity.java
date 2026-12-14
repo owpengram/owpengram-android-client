@@ -695,6 +695,10 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                 }
             });
             searchItem.setSearchFieldHint(LocaleController.getString(R.string.SearchBackgrounds));
+            // OwpenGram: the background search is a web image search -- hidden on a server without an image search bot
+            if (!getMessagesController().isImageSearchAvailable()) {
+                searchItem.setVisibility(View.GONE);
+            }
 
             final SimpleActionBarMenu actionMode = simpleActionBar.createActionMode();
 

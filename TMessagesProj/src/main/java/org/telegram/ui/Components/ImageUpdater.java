@@ -290,7 +290,7 @@ public class ImageUpdater implements NotificationCenter.NotificationCenterDelega
         icons.add(R.drawable.msg_photos);
         ids.add(ID_UPLOAD_FROM_GALLERY);
 
-        if (searchAvailable) {
+        if (isWebSearchAvailable()) {
             items.add(LocaleController.getString(R.string.ChooseFromSearch));
             icons.add(R.drawable.msg_search);
             ids.add(ID_SEARCH_WEB);
@@ -387,8 +387,13 @@ public class ImageUpdater implements NotificationCenter.NotificationCenterDelega
         return false;
     }
 
+    /** OwpenGram: web image search also needs an image search bot on the account's server (MessagesController.isImageSearchAvailable). */
+    private boolean isWebSearchAvailable() {
+        return searchAvailable && MessagesController.getInstance(currentAccount).isImageSearchAvailable();
+    }
+
     public void openSearch() {
-        if (parentFragment == null) {
+        if (parentFragment == null || !MessagesController.getInstance(currentAccount).isImageSearchAvailable()) {
             return;
         }
         final HashMap<Object, Object> photos = new HashMap<>();
@@ -482,7 +487,7 @@ public class ImageUpdater implements NotificationCenter.NotificationCenterDelega
         }
         if (chatAttachAlert == null) {
             chatAttachAlert = new ChatAttachAlert(parentFragment.getParentActivity(), parentFragment, forceDarkTheme, showingFromDialog);
-            chatAttachAlert.setAvatarPicker(canSelectVideo ? 2 : 1, searchAvailable, delegate != null && delegate.supportsBulletin() ? delegate::getCloseIntoObject : null);
+            chatAttachAlert.setAvatarPicker(canSelectVideo ? 2 : 1, isWebSearchAvailable(), delegate != null && delegate.supportsBulletin() ? delegate::getCloseIntoObject : null);
             chatAttachAlert.setDelegate(new ChatAttachAlert.ChatAttachViewDelegate() {
 
                 @Override

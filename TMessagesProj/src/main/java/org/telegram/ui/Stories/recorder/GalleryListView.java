@@ -633,7 +633,8 @@ public class GalleryListView extends FrameLayout implements NotificationCenter.N
     }
 
     public void allowSearch(boolean allow) {
-        searchItem.setVisibility(allow ? View.VISIBLE : View.GONE);
+        // OwpenGram: no web image search on a server without an image search bot
+        searchItem.setVisibility(allow && MessagesController.getInstance(currentAccount).isImageSearchAvailable() ? View.VISIBLE : View.GONE);
     }
 
     private List<MediaController.PhotoEntry> getPhotoEntries(MediaController.AlbumEntry album) {

@@ -1693,7 +1693,7 @@ public class MessagesController extends BaseController implements NotificationCe
         promoPsaType = mainPreferences.getString("promo_psa_type", null);
         proxyDialogAddress = mainPreferences.getString("proxyDialogAddress", null);
         gifSearchBot = mainPreferences.getString("gifSearchBot", "gif");
-        imageSearchBot = mainPreferences.getString("imageSearchBot", "pic");
+        imageSearchBot = mainPreferences.getString("imageSearchBot", org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount) ? "pic" : "");
         blockedCountry = mainPreferences.getBoolean("blockedCountry", false);
         suggestedLangCode = mainPreferences.getString("suggestedLangCode", "en");
         showFiltersTooltip = mainPreferences.getBoolean("showFiltersTooltip", false);
@@ -3768,8 +3768,16 @@ public class MessagesController extends BaseController implements NotificationCe
             if (config.gif_search_username != null) {
                 gifSearchBot = config.gif_search_username;
             }
-            if (imageSearchBot != null) {
+            // OwpenGram: the server names its image search bot in img_search_username. A self-hosted server
+            // that sends none (OwpenGram servers have no such bot) gets "" and web image search is hidden
+            // (isImageSearchAvailable); official Telegram keeps the stock bot when the field is absent.
+            // (Stock checked imageSearchBot here, so an absent field nulled it.)
+            if (!TextUtils.isEmpty(config.img_search_username)) {
                 imageSearchBot = config.img_search_username;
+            } else if (!org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+                imageSearchBot = "";
+            } else if (TextUtils.isEmpty(imageSearchBot)) {
+                imageSearchBot = "pic";
             }
             blockedCountry = config.blocked_mode;
             dcDomainName = config.dc_txt_domain_name;
@@ -4756,6 +4764,14 @@ public class MessagesController extends BaseController implements NotificationCe
             getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
             getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
         });
+    }
+
+    /**
+     * OwpenGram: whether web image search (the inline bot named by help.getConfig img_search_username) is offered.
+     * Empty on a self-hosted server that names no image search bot -- every entry point is hidden then.
+     */
+    public boolean isImageSearchAvailable() {
+        return !TextUtils.isEmpty(imageSearchBot);
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
