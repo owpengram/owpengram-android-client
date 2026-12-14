@@ -8118,6 +8118,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return false;
             }
 
+            if (position == phoneRow && owpengramShowsOwnEmail(user)) {
+                final String email = getMessagesController().owpengramAccountEmail;
+                final ItemOptions eo = ItemOptions.makeOptions(this, view);
+                eo.setScrimViewBackground(listView.getClipBackground(view));
+                eo.add(R.drawable.msg_copy, getString(R.string.Copy), () -> AndroidUtilities.addToClipboard(email));
+                eo.show();
+                return true;
+            }
+
             if (position == phoneRow && user.phone.startsWith("888")) {
                 final TL_fragment.TL_inputCollectiblePhone input = new TL_fragment.TL_inputCollectiblePhone();
                 final String phone = input.phone = user.phone;
@@ -11748,6 +11757,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String username = UserObject.getPublicUsername(user);
                 boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
+                // OwpenGram: on an email-signup server the number is a stand-in made from the email,
+                // meaningless to people: show the own account's email instead, others' not at all.
+                final boolean owpgEmailIdentity = user != null && org.telegram.owpengram.OwpengramServers.serverHasEmailSignup(currentAccount)
+                        && TextUtils.isEmpty(vcardPhone) && user.phone != null && user.phone.startsWith("888");
+                if (owpgEmailIdentity) {
+                    hasPhone = UserObject.isUserSelf(user) && !TextUtils.isEmpty(getMessagesController().owpengramAccountEmail);
+                }
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
                     unofficialSecurityRiskRow = rowCount++;
@@ -11762,7 +11778,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 infoStartRow = rowCount;
-                if (!isBot && (hasPhone || !hasInfo)) {
+                if (!isBot && (hasPhone || !hasInfo && !owpgEmailIdentity)) {
                     phoneRow = rowCount++;
                 }
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
@@ -14372,7 +14388,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
-                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
+                        if (owpengramShowsOwnEmail(user)) {
+                            isFragmentPhoneNumber = false;
+                            detailCell.setTextAndValue(getMessagesController().owpengramAccountEmail, LocaleController.getString(R.string.PassportEmail), false);
+                        } else {
+                            detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
+                        }
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
@@ -17164,6 +17185,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         });
         o.show();
         return true;
+    }
+
+    /** OwpenGram: the own account's phone row shows its login email (email-signup servers). */
+    private boolean owpengramShowsOwnEmail(TLRPC.User user) {
+        return user != null && UserObject.isUserSelf(user)
+                && user.phone != null && user.phone.startsWith("888")
+                && org.telegram.owpengram.OwpengramServers.serverHasEmailSignup(currentAccount)
+                && !TextUtils.isEmpty(getMessagesController().owpengramAccountEmail);
     }
 
     private boolean editRow(View view, int position) {
