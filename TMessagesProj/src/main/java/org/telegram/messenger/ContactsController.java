@@ -2534,6 +2534,44 @@ public class ContactsController extends BaseController {
         }, ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagCanCompress);
     }
 
+    /**
+     * OwpenGram (EMAIL_IDENTITY_CONTRACT.md v2): contacts.importContacts by email succeeded, so the returned users are
+     * contacts now: mark them, put them in the list and the database at once, as addContact() does. Stock waits for
+     * the server's peer-settings update after an import; without it the profile showed the saved name but still
+     * offered "Add to contacts" and the person was missing from the list. UI thread.
+     */
+    public void owpengramApplyImportedContacts(ArrayList<TLRPC.User> users) {
+        if (users == null || users.isEmpty()) {
+            return;
+        }
+        final ArrayList<TLRPC.TL_contact> newContacts = new ArrayList<>();
+        for (int a = 0; a < users.size(); a++) {
+            final TLRPC.User u = users.get(a);
+            if (u == null || UserObject.isUserSelf(u)) {
+                continue;
+            }
+            u.contact = true;
+            final TLRPC.User cached = getMessagesController().getUser(u.id);
+            if (cached != null) {
+                cached.contact = true;
+            }
+            if (contactsDict.get(u.id) == null) {
+                final TLRPC.TL_contact contact = new TLRPC.TL_contact();
+                contact.user_id = u.id;
+                contacts.add(contact);
+                contactsDict.put(u.id, contact);
+                newContacts.add(contact);
+            }
+        }
+        getMessagesStorage().putUsersAndChats(users, null, true, true);
+        if (!newContacts.isEmpty()) {
+            getMessagesStorage().putContacts(newContacts, false);
+            buildContactsSectionsArrays(true);
+        }
+        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME);
+        getNotificationCenter().postNotificationName(NotificationCenter.contactsDidLoad);
+    }
+
     public void deleteContactsUndoable(Context context, BaseFragment fragment, final ArrayList<TLRPC.User> users) {
         if (users == null || users.isEmpty()) {
             return;

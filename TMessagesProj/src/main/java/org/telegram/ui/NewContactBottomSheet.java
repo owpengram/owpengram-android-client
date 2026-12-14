@@ -1134,7 +1134,9 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
                 final Drawable drawable = getContext().getResources().getDrawable(R.drawable.msg_text_check).mutate();
                 ThemeBind.drawableColorFilter(phoneStatusView, drawable, Theme.key_windowBackgroundWhiteBlueIcon, resourcesProvider, PorterDuff.Mode.SRC_IN);
                 phoneStatusView.setImageDrawable(drawable);
-                if (user.contact) {
+                // already a contact by the local list, as the profile decides: the server's flag can lag behind a
+                // delete (v2), and "View" then opened a profile that still offered "Add to contacts"
+                if (ContactsController.getInstance(currentAccount).contactsDict.get(user.id) != null) {
                     final long userId = user.id;
                     underPhoneTextView.setText(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.OwpgNewContactEmailInContacts), () -> {
                         dismiss();
@@ -1205,6 +1207,17 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
 
     private void done() {
 
+        if (owpgEmailMode) {
+            // the import is the request that matters now: a pending or running email lookup must not race it
+            if (owpgResolveRunnable != null) {
+                AndroidUtilities.cancelRunOnUIThread(owpgResolveRunnable);
+                owpgResolveRunnable = null;
+            }
+            if (requestingPhoneId >= 0) {
+                ConnectionsManager.getInstance(currentAccount).cancelRequest(requestingPhoneId, true);
+                requestingPhoneId = -1;
+            }
+        }
         donePressed = true;
         showEditDoneProgress(true, true);
 
@@ -1231,6 +1244,10 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
                 if (res != null) {
                     if (!res.users.isEmpty()) {
                         MessagesController.getInstance(currentAccount).putUsers(res.users, false);
+                        if (owpgEmailMode) {
+                            // OwpenGram v2: the imported person is a contact at once (list, profile menu)
+                            ContactsController.getInstance(currentAccount).owpengramApplyImportedContacts(res.users);
+                        }
                         MessagesController.getInstance(currentAccount).openChatOrProfileWith(res.users.get(0), null, parentFragment, 1, false);
                         dismiss();
                     } else {
