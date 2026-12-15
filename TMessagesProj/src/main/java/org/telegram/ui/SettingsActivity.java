@@ -1101,7 +1101,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         return WindowInsetsCompat.CONSUMED;
     }
 
-    public static class AccountCell extends LinearLayout implements Theme.Colorable {
+    public static class AccountCell extends LinearLayout implements Theme.Colorable, NotificationCenter.NotificationCenterDelegate {
 
         private final Theme.ResourcesProvider resourcesProvider;
         private AvatarDrawable avatarDrawable;
@@ -1112,6 +1112,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable botDrawable;
         private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatusDrawable;
+        private Drawable verifiedDrawable;
+        private int account = -1;
+        private boolean observing;
 
         public AccountCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             super(context);
@@ -1211,15 +1214,42 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         public void set(int account) {
+            if (this.account != account) {
+                stopObserving();
+                this.account = account;
+                if (isAttachedToWindow()) {
+                    startObserving();
+                }
+            }
             final TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
 
             avatarDrawable.setInfo(account, user);
             avatarView.getImageReceiver().setCurrentAccount(account);
             avatarView.setForUserOrChat(user, avatarDrawable);
-            textView.setText(UserObject.getUserName(user));
 
             botDrawable.setCurrentAccount(account);
             emojiStatusDrawable.setCurrentAccount(account);
+
+            updateBadges(user);
+
+            int counter = MessagesStorage.getInstance(account).getMainUnreadCount();
+            counterView.setVisibility(counter > 0 ? View.VISIBLE : View.GONE);
+            counterView.setText(LocaleController.formatNumber(counter, ','));
+        }
+
+        // OwpenGram: the name, the verified badge (the dialogs list's drawable, so it follows the theme), and the
+        // bot verification / emoji status / premium badges stock already shows here. Refreshed on the account's
+        // user updates while the row is on screen.
+        private void updateBadges(TLRPC.User user) {
+            textView.setText(UserObject.getUserName(user));
+            if (user != null && user.verified) {
+                if (verifiedDrawable == null) {
+                    verifiedDrawable = verifiedBadgeDrawable();
+                }
+                textView.setRightDrawable2(verifiedDrawable);
+            } else {
+                textView.setRightDrawable2(null);
+            }
 
             botDrawable.setColor(Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));
             if (user != null && user.bot_verification_icon != 0) {
@@ -1238,10 +1268,84 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
             textView.setLeftDrawable(!botDrawable.isEmpty() ? botDrawable : null);
             textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);
+        }
 
-            int counter = MessagesStorage.getInstance(account).getMainUnreadCount();
-            counterView.setVisibility(counter > 0 ? View.VISIBLE : View.GONE);
-            counterView.setText(LocaleController.formatNumber(counter, ','));
+        private void startObserving() {
+            if (observing || account < 0) {
+                return;
+            }
+            observing = true;
+            final NotificationCenter nc = NotificationCenter.getInstance(account);
+            nc.addObserver(this, NotificationCenter.updateInterfaces);
+            nc.addObserver(this, NotificationCenter.mainUserInfoChanged);
+            nc.addObserver(this, NotificationCenter.userEmojiStatusUpdated);
+            nc.addObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        }
+
+        private void stopObserving() {
+            if (!observing) {
+                return;
+            }
+            observing = false;
+            final NotificationCenter nc = NotificationCenter.getInstance(account);
+            nc.removeObserver(this, NotificationCenter.updateInterfaces);
+            nc.removeObserver(this, NotificationCenter.mainUserInfoChanged);
+            nc.removeObserver(this, NotificationCenter.userEmojiStatusUpdated);
+            nc.removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            startObserving();
+            if (account >= 0) {
+                updateBadges(UserConfig.getInstance(account).getCurrentUser());
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            stopObserving();
+        }
+
+        @Override
+        public void didReceivedNotification(int id, int account, Object... args) {
+            if (account != this.account) {
+                return;
+            }
+            if (id == NotificationCenter.updateInterfaces) {
+                // Not on online-status or typing updates, only when the user itself may have changed.
+                final int mask = args.length > 0 && args[0] instanceof Integer ? (Integer) args[0] : MessagesController.UPDATE_MASK_ALL;
+                if ((mask & (MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_AVATAR | MessagesController.UPDATE_MASK_EMOJI_STATUS)) == 0) {
+                    return;
+                }
+            }
+            updateBadges(UserConfig.getInstance(account).getCurrentUser());
+        }
+
+        /** OwpenGram: the dialogs list's verified badge (theme-coloured), for account lists. */
+        public static Drawable verifiedBadgeDrawable() {
+            Theme.createDialogsResources(ApplicationLoader.applicationContext);
+            return new org.telegram.ui.Components.CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable);
+        }
+
+        /**
+         * OwpenGram: an account's name with the verified badge after it when the account is verified, for
+         * account lists drawn as plain text (the long-press account switchers). Same drawable as the dialogs list.
+         */
+        public static CharSequence nameWithVerifiedBadge(TLRPC.User user) {
+            final String name = UserObject.getUserName(user);
+            if (user == null || !user.verified) {
+                return name;
+            }
+            final org.telegram.ui.Components.ColoredImageSpan span = new org.telegram.ui.Components.ColoredImageSpan(
+                verifiedBadgeDrawable(), org.telegram.ui.Components.ColoredImageSpan.ALIGN_CENTER);
+            span.recolorDrawable = false;
+            final android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(name);
+            sb.append("\u00A0");
+            sb.append("v", span, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return sb;
         }
 
         @Override

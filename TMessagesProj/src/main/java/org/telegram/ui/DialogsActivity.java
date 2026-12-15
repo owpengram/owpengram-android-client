@@ -14283,7 +14283,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final TextView textView = new TextView(getContext());
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         ThemeBind.textColor(textView, Theme.key_dialogTextBlack, getResourceProvider());
-        textView.setText(UserObject.getUserName(user));
+        textView.setText(SettingsActivity.AccountCell.nameWithVerifiedBadge(user)); // OwpenGram: verified badge
         textView.setMaxLines(2);
         textView.setEllipsize(TextUtils.TruncateAt.END);
         btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));

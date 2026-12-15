@@ -135,6 +135,8 @@ public class AccountSelectCell extends FrameLayout {
         TLRPC.User user = UserConfig.getInstance(accountNumber).getCurrentUser();
         avatarDrawable.setInfo(account, user);
         textView.setText(ContactsController.formatName(user.first_name, user.last_name));
+        // OwpenGram: the verified badge of the dialogs list next to a verified account.
+        textView.setRightDrawable(user != null && user.verified ? org.telegram.ui.SettingsActivity.AccountCell.verifiedBadgeDrawable() : null);
         imageView.getImageReceiver().setCurrentAccount(account);
         imageView.setForUserOrChat(user, avatarDrawable);
         checkImageView.setVisibility(check && account == UserConfig.selectedAccount ? VISIBLE : INVISIBLE);
