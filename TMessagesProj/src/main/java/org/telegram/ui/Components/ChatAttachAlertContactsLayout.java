@@ -483,10 +483,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 }
                 // OwpenGram email server: the share carries the person's email (v2); without a visible email there's
                 // nothing to share (the number is only a stand-in)
-                final MessagesController owpgController = MessagesController.getInstance(parentAlert.getCurrentAccount());
-                if (contact.key == null && contact.user != null && owpgController.owpengramHidesPhones()
-                        && owpgController.owpengramUserEmail(contact.user) == null) {
-                    BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.OwpgContactNoEmailToShare)).show();
+                if (owpgShowEmailPrivateIfNeeded(object)) {
                     return;
                 }
 
@@ -538,6 +535,9 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
 
         boolean checked;
         ListItemID id = ListItemID.of(object);
+        if (!selectedContacts.containsKey(id) && owpgShowEmailPrivateIfNeeded(object)) {
+            return;
+        }
         if (selectedContacts.containsKey(id)) {
             selectedContacts.remove(id);
             selectedContactsOrder.remove(id);
@@ -549,6 +549,34 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         }
         cell.setChecked(checked, true);
         parentAlert.updateCountButton(checked ? 1 : 2);
+    }
+
+    /**
+     * OwpenGram email server (EMAIL_IDENTITY_CONTRACT.md v2): a contact whose email is hidden from us is listed but
+     * can't be shared (the vCard carries only the email). Shows "Name keeps their email private..." and returns true
+     * for such a pick; false for anything shareable.
+     */
+    private boolean owpgShowEmailPrivateIfNeeded(Object object) {
+        final TLRPC.User user;
+        if (object instanceof ContactsController.Contact) {
+            final ContactsController.Contact contact = (ContactsController.Contact) object;
+            if (contact.key != null) {
+                return false;
+            }
+            user = contact.user;
+        } else if (object instanceof TLRPC.User) {
+            user = (TLRPC.User) object;
+        } else {
+            return false;
+        }
+        final MessagesController owpgController = MessagesController.getInstance(parentAlert.getCurrentAccount());
+        if (user == null || !owpgController.owpengramHidesPhones() || owpgController.owpengramUserEmail(user) != null) {
+            return false;
+        }
+        final String name = ContactsController.formatName(user.first_name, user.last_name);
+        BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createSimpleBulletin(R.raw.error,
+                LocaleController.formatString(R.string.OwpgContactEmailPrivate, TextUtils.isEmpty(name) ? UserObject.getUserName(user) : name)).show();
+        return true;
     }
 
     public void setupBlurredSearchField(BlurredBackgroundDrawableViewFactory factory) {
@@ -874,7 +902,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         private int currentAccount = UserConfig.selectedAccount;
         private Context mContext;
 
-        // OwpenGram email server: there is no phonebook, so the list is the account's contacts that have an email (v2)
+        // OwpenGram email server: there is no phonebook, so the list is the account's contacts (v2). Those whose email
+        // is hidden are listed too, so nobody seems to vanish; a tap on one explains there is nothing to share.
         private HashMap<String, ArrayList<Object>> owpgSectionsDict;
         private ArrayList<String> owpgSectionsArray;
 
@@ -906,7 +935,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 ArrayList<Object> out = null;
                 for (int b = 0; b < section.size(); b++) {
                     final TLRPC.User user = messagesController.getUser(section.get(b).user_id);
-                    if (user == null || UserObject.isUserSelf(user) || messagesController.owpengramUserEmail(user) == null) {
+                    if (user == null || UserObject.isUserSelf(user)) {
                         continue;
                     }
                     if (out == null) {
@@ -1175,11 +1204,9 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                         if (user == null) {
                             continue;
                         }
-                        // OwpenGram email server: only people with an email can be shared, and the email matches too
+                        // OwpenGram email server: the email matches too; people whose email is hidden are found by
+                        // name and explain on tap that there is nothing to share
                         final String owpgEmail = owpgEmailMode ? owpgController.owpengramUserEmail(user) : null;
-                        if (owpgEmailMode && owpgEmail == null) {
-                            continue;
-                        }
                         String name = ContactsController.formatName(user.first_name, user.last_name).toLowerCase();
                         String tName = LocaleController.getInstance().getTranslitString(name);
                         if (name.equals(tName)) {
@@ -1197,7 +1224,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                                 found = 3;
                             }
 
-                            if (found != 0 && user.phone != null) {
+                            if (found != 0 && (user.phone != null || owpgEmailMode)) {
                                 if (found == 1) {
                                     resultArrayNames.add(AndroidUtilities.generateSearchName(user.first_name, user.last_name, q));
                                 } else if (found == 3) {

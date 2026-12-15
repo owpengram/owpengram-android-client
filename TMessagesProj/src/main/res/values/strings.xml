@@ -3587,7 +3587,7 @@
     <string name="OwpgNewContactEmailNotFound">No account with this email, or they don\'t allow being found by email.</string>
     <string name="OwpgNewContactEmailFound">There is an account with this email.</string>
     <string name="OwpgNewContactEmailInContacts">This person is already in your contacts. **View >**</string>
-    <string name="OwpgContactNoEmailToShare">You can\'t see this person\'s email, so there is nothing to share. Send a link to their profile instead.</string>
+    <string name="OwpgContactEmailPrivate">%1$s keeps their email private, so there is nothing to share.</string>
     <string name="VerificationCodeSubtitle">Please check your email %1$s (don\'t forget the spam folder) and enter the code we just sent you.</string>
     <string name="CheckYourEmail">Check Your Email</string>
     <string name="CheckYourEmailSubtitle">Please enter the code we have sent to your email %1$s.</string>
