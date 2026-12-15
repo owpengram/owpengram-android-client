@@ -673,7 +673,7 @@ public class ConnectionsManager extends BaseController {
     public void init(int version, int layer, int apiId, String deviceModel, String systemVersion, String appVersion, String langCode, String systemLangCode, String configPath, String logPath, String regId, String cFingerprint, int timezoneOffset, long userId, boolean userPremium, boolean enablePushConnection) {
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         final ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
-        if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
+        if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid() && isProxyUsableByAccount(currentAccount, proxySettings)) {
             if (proxySettings.getType() == ProxySettings.Type.WEB) {
                 int localPort = WebProxyTransport.start(proxySettings.getAddress(), proxySettings.getSecret());
                 native_setProxySettings(currentAccount, "127.0.0.1", localPort != 0 ? localPort : 9, "", "",
@@ -784,6 +784,18 @@ public class ConnectionsManager extends BaseController {
     public long checkProxy(ProxySettings settings, RequestTimeDelegate requestTimeDelegate) {
         if (settings == null || !settings.isValid()) {
             return 0;
+        }
+        if (!isProxyUsableByAccount(currentAccount, settings)) {
+            // OwpenGram: a ping through an MTProto proxy would carry this account's keys to Telegram.
+            // Check the proxy on an account that may use it, or report it unavailable.
+            int account = org.telegram.owpengram.OwpengramServers.mtprotoProxyCheckAccount();
+            if (account < 0 || account == currentAccount) {
+                if (requestTimeDelegate != null) {
+                    requestTimeDelegate.run(-1);
+                }
+                return 0;
+            }
+            return getInstance(account).checkProxy(settings, requestTimeDelegate);
         }
         if (settings.getType() == ProxySettings.Type.WEB) {
             WebProxyConnectionTester.getInstance().checkProxy(settings, requestTimeDelegate, this::checkWebProxyInternal);
@@ -1019,7 +1031,7 @@ public class ConnectionsManager extends BaseController {
         }
 
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (enabled && settings != null && settings.isValid()) {
+            if (enabled && settings != null && settings.isValid() && isProxyUsableByAccount(a, settings)) {
                 native_setProxySettings(a, address, port, username, password, secret);
             } else {
                 native_setProxySettings(a, "", 1080, "", "", "");
@@ -1028,6 +1040,49 @@ public class ConnectionsManager extends BaseController {
             if (accountInstance.getUserConfig().isClientActivated()) {
                 accountInstance.getMessagesController().checkPromoInfo(true);
             }
+        }
+    }
+
+    /**
+     * OwpenGram: whether the account may connect through this proxy. A SOCKS5 proxy only forwards TCP
+     * to the account's own server and works for every account. An MTProto or web proxy (a proxy with a
+     * secret) forwards by dc_id to Telegram's data centers, so only an account on official Telegram
+     * uses it; any other account connects directly (see OwpengramServers.mtprotoProxyAllowed).
+     */
+    public static boolean isProxyUsableByAccount(int account, ProxySettings settings) {
+        if (settings == null) {
+            return false;
+        }
+        if (settings.getType() == ProxySettings.Type.SOCKS5 && TextUtils.isEmpty(settings.getSecret())) {
+            return true;
+        }
+        return org.telegram.owpengram.OwpengramServers.mtprotoProxyAllowed(account);
+    }
+
+    /** OwpenGram: whether a proxy is switched on but this account connects directly (see isProxyUsableByAccount). */
+    public static boolean isProxyBypassedForAccount(int account) {
+        final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        if (!preferences.getBoolean("proxy_enabled", false)) {
+            return false;
+        }
+        final ProxySettings settings = ProxySettings.fromSharedPreferences(preferences);
+        return settings.isValid() && !isProxyUsableByAccount(account, settings);
+    }
+
+    /**
+     * OwpenGram: re-applies the saved proxy to one account after its server changed, since the server
+     * decides whether the account may use an MTProto proxy (see isProxyUsableByAccount).
+     */
+    public static void applyProxySettingsToAccount(int account) {
+        final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        final ProxySettings settings = ProxySettings.fromSharedPreferences(preferences);
+        if (!preferences.getBoolean("proxy_enabled", false) || !settings.isValid() || !isProxyUsableByAccount(account, settings)) {
+            native_setProxySettings(account, "", 1080, "", "", "");
+        } else if (settings.getType() == ProxySettings.Type.WEB) {
+            int localPort = WebProxyTransport.start(settings.getAddress(), settings.getSecret());
+            native_setProxySettings(account, "127.0.0.1", localPort != 0 ? localPort : 9, "", "", settings.getSecret());
+        } else {
+            native_setProxySettings(account, settings.getAddress(), settings.getPort(), settings.getUser(), settings.getPassword(), settings.getSecret());
         }
     }
 

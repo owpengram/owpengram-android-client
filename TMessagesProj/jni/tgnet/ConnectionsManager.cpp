@@ -2191,6 +2191,12 @@ void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool
         }
         movingToDatacenterId = DEFAULT_DATACENTER_ID;
         saveConfig();
+        if (serverOptionsLocked && !proxySecret.empty()) {
+            // OwpenGram: a single-server (non-Telegram) instance never uses an MTProto proxy (see
+            // setProxySettings): drop one set while the account was on Telegram, keep a SOCKS5 proxy.
+            if (LOGS_ENABLED) DEBUG_D("account%d: MTProto proxy dropped on a single-server backend", instanceNum);
+            applyProxySettingsInternal("", 1080, "", "", "");
+        }
 
         // 3. Reconnect on the current DC if it has no key yet.
         Datacenter *cur = getDatacenterWithId(currentDatacenterId);
@@ -4171,44 +4177,57 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
 void ConnectionsManager::setProxySettings(std::string address, uint16_t port, std::string username, std::string password, std::string secret) {
     scheduleTask([&, address, port, username, password, secret] {
         std::string newSecret = decodeSecret(secret);
-        bool secretChanged = proxySecret != newSecret;
-        bool reconnect = proxyAddress != address || proxyPort != port || username != proxyUser || proxyPassword != password || secretChanged;
-        proxyAddress = address;
-        proxyPort = port;
-        proxyUser = username;
-        proxyPassword = password;
-        proxySecret = std::move(newSecret);
-        if (!proxyAddress.empty() && connectionState == ConnectionStateConnecting) {
-            connectionState = ConnectionStateConnectingViaProxy;
-            if (delegate != nullptr) {
-                delegate->onConnectionStateChanged(connectionState, instanceNum);
-            }
-        } else if (proxyAddress.empty() && connectionState == ConnectionStateConnectingViaProxy) {
-            connectionState = ConnectionStateConnecting;
-            if (delegate != nullptr) {
-                delegate->onConnectionStateChanged(connectionState, instanceNum);
-            }
+        if (serverOptionsLocked && !newSecret.empty()) {
+            // OwpenGram: an MTProto proxy forwards by dc_id to Telegram's data centers, so a single-server
+            // (non-Telegram) instance never uses one: it would hand this server's auth key to Telegram.
+            // It connects directly instead; a SOCKS5 proxy (no secret) is kept. The Java side
+            // (ConnectionsManager.isProxyUsableByAccount) already filters; this is the backstop.
+            if (LOGS_ENABLED) DEBUG_D("account%d: MTProto proxy ignored on a single-server backend", instanceNum);
+            applyProxySettingsInternal("", 1080, "", "", "");
+            return;
         }
-        if (secretChanged) {
-            Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
-            if (datacenter != nullptr) {
-                datacenter->resetInitVersion();
-            }
-        }
-        if (reconnect && engineMode) {
-            engineApplyProxy();
-            processRequestQueue(0, 0);
-        } else if (reconnect) {
-            for (auto & datacenter : datacenters) {
-                datacenter.second->suspendConnections(true);
-            }
-            Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
-            if (datacenter != nullptr && datacenter->isHandshakingAny()) {
-                datacenter->beginHandshake(HandshakeTypeCurrent, true);
-            }
-            processRequestQueue(0, 0);
-        }
+        applyProxySettingsInternal(address, port, username, password, newSecret);
     });
+}
+
+void ConnectionsManager::applyProxySettingsInternal(std::string address, uint16_t port, std::string username, std::string password, std::string newSecret) {
+    bool secretChanged = proxySecret != newSecret;
+    bool reconnect = proxyAddress != address || proxyPort != port || username != proxyUser || proxyPassword != password || secretChanged;
+    proxyAddress = address;
+    proxyPort = port;
+    proxyUser = username;
+    proxyPassword = password;
+    proxySecret = std::move(newSecret);
+    if (!proxyAddress.empty() && connectionState == ConnectionStateConnecting) {
+        connectionState = ConnectionStateConnectingViaProxy;
+        if (delegate != nullptr) {
+            delegate->onConnectionStateChanged(connectionState, instanceNum);
+        }
+    } else if (proxyAddress.empty() && connectionState == ConnectionStateConnectingViaProxy) {
+        connectionState = ConnectionStateConnecting;
+        if (delegate != nullptr) {
+            delegate->onConnectionStateChanged(connectionState, instanceNum);
+        }
+    }
+    if (secretChanged) {
+        Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
+        if (datacenter != nullptr) {
+            datacenter->resetInitVersion();
+        }
+    }
+    if (reconnect && engineMode) {
+        engineApplyProxy();
+        processRequestQueue(0, 0);
+    } else if (reconnect) {
+        for (auto & datacenter : datacenters) {
+            datacenter.second->suspendConnections(true);
+        }
+        Datacenter *datacenter = getDatacenterWithId(DEFAULT_DATACENTER_ID);
+        if (datacenter != nullptr && datacenter->isHandshakingAny()) {
+            datacenter->beginHandshake(HandshakeTypeCurrent, true);
+        }
+        processRequestQueue(0, 0);
+    }
 }
 
 void ConnectionsManager::setLangCode(std::string langCode) {
@@ -4381,6 +4400,13 @@ void ConnectionsManager::scheduleCheckProxyInternal(ProxyCheckInfo *proxyCheckIn
 }
 
 void ConnectionsManager::checkProxyInternal(ProxyCheckInfo *proxyCheckInfo) {
+    if (serverOptionsLocked && !proxyCheckInfo->secret.empty()) {
+        // OwpenGram: a ping through an MTProto proxy would carry this single-server instance's keys to
+        // Telegram (see setProxySettings). The Java side checks such a proxy on a Telegram account.
+        proxyCheckInfo->onRequestTime(-1);
+        delete proxyCheckInfo;
+        return;
+    }
     if (engineMode) {
         engineCheckProxy(proxyCheckInfo);
         return;

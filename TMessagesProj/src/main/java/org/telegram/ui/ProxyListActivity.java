@@ -884,6 +884,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
                     if (position == rotationTimeoutInfoRow) {
                         cell.setText(getString(R.string.ProxyRotationTimeoutInfo));
+                    } else if (position == proxyShadowRow) {
+                        // OwpenGram: the section footer under "Add Proxy" (see ConnectionsManager.isProxyUsableByAccount).
+                        cell.setText(getString(R.string.ProxyMtprotoTelegramOnlyInfo));
                     }
                     break;
                 }
@@ -1024,7 +1027,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         @Override
         public int getItemViewType(int position) {
-            if (position == useProxyShadowRow || position == proxyShadowRow) {
+            if (position == useProxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
             } else if (position == proxyAddRow || position == deleteAllRow) {
                 return VIEW_TYPE_TEXT_SETTING;

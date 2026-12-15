@@ -190,6 +190,7 @@ private:
     void engineHeardFromServer(EngineSession &session);
     bool engineResolveCaptcha(int32_t requestToken, int32_t generation, std::string &token);
     void checkProxyInternal(ProxyCheckInfo *proxyCheckInfo);
+    void applyProxySettingsInternal(std::string address, uint16_t port, std::string username, std::string password, std::string newSecret);
 
     int32_t instanceNum = 0;
     uint32_t configVersion = 5;

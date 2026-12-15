@@ -6243,6 +6243,7 @@
     <string name="UseEmoji">Use an emoji</string>
     <string name="UseProxyRotation">Auto-switch proxies</string>
     <string name="ProxyRotationTimeoutInfo">You can configure the timeout for connecting to the nearest active proxy if the current one stops working.</string>
+    <string name="ProxyMtprotoTelegramOnlyInfo">MTProto proxies are used only for Telegram accounts. Accounts on other servers connect directly or through a SOCKS5 proxy.</string>
     <string name="ProxyRotationTimeoutSeconds">%1$d sec.</string>
     <string name="PeerRequirements">Requirements</string>
     <string name="PeerRequirementPremiumTrue">The user should have a Premium subscription.</string>

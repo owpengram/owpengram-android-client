@@ -353,6 +353,54 @@ public class OwpengramServers {
         return s != null && s.isTelegram;
     }
 
+    // --- Proxies ---
+    //
+    // An MTProto proxy (any proxy with a secret: MTProto and web proxies) forwards by
+    // dc_id to Telegram's data centers, so it can only carry an account on official
+    // Telegram: through it, an account on any other server would hand that server's
+    // auth key to Telegram and never connect. Such an account connects directly
+    // instead. A SOCKS5 proxy only forwards TCP to the account's own server and
+    // stays for every account. ConnectionsManager applies this per account; native
+    // tgnet repeats it for a single-server (locked) instance.
+
+    /**
+     * Whether the account may use an MTProto proxy. A signed-in account with no
+     * stored server predates server selection and is on Telegram (see
+     * accountUsesTelegram). A free slot gets no MTProto proxy: its server is picked
+     * in ServerSelectFragment before login, and applyServerToAccount re-applies the
+     * proxy then.
+     */
+    public static boolean mtprotoProxyAllowed(int accountNum) {
+        if (accountNum < 0 || accountNum >= UserConfig.MAX_ACCOUNT_COUNT) {
+            return false;
+        }
+        if (!hasServerForAccount(accountNum)) {
+            return UserConfig.getInstance(accountNum).isClientActivated();
+        }
+        OwpengramServer s = getServerForAccount(accountNum);
+        return s != null && s.isTelegram;
+    }
+
+    /**
+     * An account that may check an MTProto proxy (ping through it), preferring a
+     * signed-in one; -1 if no account may use it.
+     */
+    public static int mtprotoProxyCheckAccount() {
+        int fallback = -1;
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!mtprotoProxyAllowed(a)) {
+                continue;
+            }
+            if (UserConfig.getInstance(a).isClientActivated()) {
+                return a;
+            }
+            if (fallback < 0) {
+                fallback = a;
+            }
+        }
+        return fallback;
+    }
+
     public static int apiIdForAccount(int accountNum) {
         return accountUsesTelegram(accountNum) ? BuildVars.APP_ID : SELF_HOSTED_API_ID;
     }
@@ -442,6 +490,8 @@ public class OwpengramServers {
                 fingerprint,
                 resetKeys,
                 server.isTelegram ? BuildVars.APP_ID : SELF_HOSTED_API_ID);
+        // The account's server decides whether it may use an MTProto proxy (see mtprotoProxyAllowed).
+        ConnectionsManager.applyProxySettingsToAccount(accountNum);
     }
 
     /**
