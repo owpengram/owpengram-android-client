@@ -149,7 +149,6 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
             }
             final int currentAccount = UserConfig.selectedAccount;
             final ArrayList<TLRPC.TL_contact> contactsCopy = new ArrayList<>(ContactsController.getInstance(currentAccount).contacts);
-            final MessagesController owpgController = MessagesController.getInstance(currentAccount);
             searchInProgress = true;
             searchReqId = searchPointer++;
             int searchReqIdFinal = searchReqId;
@@ -206,15 +205,9 @@ public class SearchAdapter extends RecyclerListView.SelectionAdapter {
                         if (found == 0 && username != null && username.startsWith(q)) {
                             found = 2;
                         }
-                        // OwpenGram email server: a contact's email matches as the number does in Telegram (v2)
-                        if (found == 0 && owpgController.owpengramEmailMatches(user, q)) {
-                            found = 3;
-                        }
                         if (found != 0) {
                             if (found == 1) {
                                 resultArrayNames.add(AndroidUtilities.generateSearchName(user.first_name, user.last_name, q));
-                            } else if (found == 3) {
-                                resultArrayNames.add(ContactsController.formatName(user.first_name, user.last_name));
                             } else {
                                 resultArrayNames.add(AndroidUtilities.generateSearchName("@" + UserObject.getPublicUsername(user), null, "@" + q));
                             }

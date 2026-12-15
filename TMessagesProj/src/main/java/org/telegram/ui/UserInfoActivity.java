@@ -363,12 +363,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         items.add(UItem.asHeader(getString(R.string.EditAccountInfoHeader)));
         if (user != null) {
             numberRow = items.size();
-            if (getMessagesController().owpengramOwnEmailIdentity(user)) {
-                // OwpenGram email-signup server: the number is only a stand-in for the login email.
-                items.add(SettingsActivity.SettingCell.Factory.of(INFO_PHONE, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg2_email, getMessagesController().owpengramAccountEmail, getString(R.string.PassportEmail)));
-            } else {
-                items.add(SettingsActivity.SettingCell.Factory.of(INFO_PHONE, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_calls, getMessagesController().formatOwnPhone(user), getString(R.string.TapToChangePhone)));
-            }
+            items.add(SettingsActivity.SettingCell.Factory.of(INFO_PHONE, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_calls, getMessagesController().formatOwnPhone(user), getString(R.string.TapToChangePhone)));
         }
         usernameRow = items.size();
         if (UserObject.getPublicUsername(user) != null) {
@@ -560,13 +555,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         } else if (item.id == BUTTON_AI) {
             presentFragment(new ChatbotsActivity());
         } else if (item.id == INFO_PHONE) {
-            final TLRPC.User self = getUserConfig().getCurrentUser();
-            if (getMessagesController().owpengramOwnEmailIdentity(self)) {
-                if (AndroidUtilities.addToClipboard(getMessagesController().owpengramAccountEmail)) {
-                    BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
-                }
-                return;
-            }
             presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER));
         } else if (item.id == INFO_USERNAME) {
             presentFragment(new ChangeUsernameActivity());

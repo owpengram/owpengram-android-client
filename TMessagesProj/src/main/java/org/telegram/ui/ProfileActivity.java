@@ -2526,9 +2526,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         reportReactionFromDialogId = arguments.getLong("report_reaction_from_dialog_id", 0);
         showAddToContacts = arguments.getBoolean("show_add_to_contacts", true);
         vcardPhone = PhoneFormat.stripExceptNumbers(arguments.getString("vcard_phone"));
-        if (getMessagesController().isOwpengramStandInPhone(vcardPhone)) {
-            vcardPhone = null; // OwpenGram email server: a shared stand-in number is never shown
-        }
         vcardFirstName = arguments.getString("vcard_first_name");
         vcardLastName = arguments.getString("vcard_last_name");
         reportSpam = arguments.getBoolean("reportSpam", false);
@@ -5481,7 +5478,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return true;
                 } else {
                     if (editRow(view, position)) return true;
-                    if (position == phoneRow && owpengramEmailRowOptions(view)) return true;
                     return processOnClickOrPress(position, view, view.getWidth() / 2f, (int) (view.getHeight() * .75f));
                 }
             }
@@ -8120,30 +8116,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             final TLRPC.User user = getMessagesController().getUser(userId);
             if (user == null || user.phone == null || user.phone.length() == 0 || getParentActivity() == null) {
                 return false;
-            }
-
-            if (position == phoneRow && owpengramShowsOwnEmail(user)) {
-                final String email = getMessagesController().owpengramAccountEmail;
-                final ItemOptions eo = ItemOptions.makeOptions(this, view);
-                eo.setScrimViewBackground(listView.getClipBackground(view));
-                eo.add(R.drawable.msg_copy, getString(R.string.Copy), () -> AndroidUtilities.addToClipboard(email));
-                eo.show();
-                return true;
-            }
-
-            if (position == phoneRow) {
-                // OwpenGram v2: a peer's email row: a tap copies it; no call, SMS or Fragment number info
-                final String owpgEmail = owpengramProfileEmail(user);
-                if (owpgEmail != null) {
-                    AndroidUtilities.addToClipboard(owpgEmail);
-                    if (AndroidUtilities.shouldShowClipboardToast()) {
-                        BulletinFactory.of(this).createCopyBulletin(getString(R.string.EmailCopied)).show();
-                    }
-                    return true;
-                }
-                if (getMessagesController().isOwpengramStandInPhone(user.phone)) {
-                    return false;
-                }
             }
 
             if (position == phoneRow && user.phone.startsWith("888")) {
@@ -11776,13 +11748,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String username = UserObject.getPublicUsername(user);
                 boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
-                // OwpenGram: on an email server the email plays the phone number's role (EMAIL_IDENTITY_CONTRACT.md v2):
-                // the row shows the own login email or a peer's email (decoded user.phone), never a stand-in, and no
-                // "unknown number" row when there is no email.
-                final boolean owpgEmailIdentity = user != null && TextUtils.isEmpty(vcardPhone) && getMessagesController().owpengramHidesPhones();
-                if (owpgEmailIdentity) {
-                    hasPhone = owpengramProfileEmail(user) != null;
-                }
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
                     unofficialSecurityRiskRow = rowCount++;
@@ -11797,7 +11762,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 infoStartRow = rowCount;
-                if (!isBot && (hasPhone || !hasInfo && !owpgEmailIdentity)) {
+                if (!isBot && (hasPhone || !hasInfo)) {
                     phoneRow = rowCount++;
                 }
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
@@ -13111,7 +13076,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         } else {
                             otherItem.addSubItem(add_contact, R.drawable.msg_addcontact, LocaleController.getString(R.string.AddContact));
                         }
-                        if (!TextUtils.isEmpty(user.phone) && !getMessagesController().isOwpengramStandInPhone(user.phone)) {
+                        if (!TextUtils.isEmpty(user.phone)) {
                             otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
                         }
                         if (isBot) {
@@ -13135,7 +13100,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (currentEncryptedChat == null) {
                         createAutoDeleteItem(context);
                     }
-                    if (!TextUtils.isEmpty(user.phone) && !getMessagesController().isOwpengramStandInPhone(user.phone)) {
+                    if (!TextUtils.isEmpty(user.phone)) {
                         otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
                     }
                     otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
@@ -14407,13 +14372,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
-                        final String owpgEmail = owpengramProfileEmail(user);
-                        if (owpgEmail != null) {
-                            isFragmentPhoneNumber = false;
-                            detailCell.setTextAndValue(owpgEmail, LocaleController.getString(R.string.PassportEmail), false);
-                        } else {
-                            detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
-                        }
+                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
@@ -15538,9 +15497,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     SharedConfig.hasEmailLogin ? new SearchResult(125, getString(R.string.EmailLogin), "emailLoginRow", getString(R.string.PrivacySettings), R.drawable.msg2_secret, () -> f.presentFragment(new PrivacySettingsActivity())).withLink("tg://settings/privacy/login-email") : null,
                     new SearchResult(101, getString(R.string.BlockedUsers), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyUsersActivity().loadBlocked())).withLink("tg://settings/privacy/blocked"),
                     new SearchResult(110, getString(R.string.SessionsTitle), R.drawable.msg2_secret, () -> f.presentFragment(new SessionsActivity(0))).withLink("tg://settings/devices"),
-                    // OwpenGram email server: "Email" (who can see it) and "Find Me by Email" (who can find me by it)
-                    new SearchResult(105, MessagesController.getInstance(currentAccount).owpengramHidesPhones() ? getString(R.string.OwpgPrivacyEmail) : getString(R.string.PrivacyPhone), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_PHONE, true))).withLink("tg://settings/privacy/phone-number/"),
-                    MessagesController.getInstance(currentAccount).owpengramHidesPhones() ? new SearchResult(9105, getString(R.string.OwpgFindMeByEmail), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_ADDED_BY_PHONE, true))) : null,
+                    new SearchResult(105, getString(R.string.PrivacyPhone), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_PHONE, true))).withLink("tg://settings/privacy/phone-number/"),
                     new SearchResult(102, getString(R.string.PrivacyLastSeen), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN, true))).withLink("tg://settings/privacy/last-seen"),
                     new SearchResult(103, getString(R.string.PrivacyProfilePhoto), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_PHOTO, true))).withLink("tg://settings/privacy/profile-photos"),
                     new SearchResult(104, getString(R.string.PrivacyForwards), getString(R.string.PrivacySettings), R.drawable.msg_secret, () -> f.presentFragment(new PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_FORWARDS, true))).withLink("tg://settings/privacy/forwards"),
@@ -17209,47 +17166,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return true;
     }
 
-    /** OwpenGram: the own account's phone row shows its login email (email-signup servers). */
-    private boolean owpengramShowsOwnEmail(TLRPC.User user) {
-        return getMessagesController().owpengramOwnEmailIdentity(user);
-    }
-
-    /**
-     * OwpenGram v2: the email the phone row shows on an email server, or null: the own login email, or another user's
-     * email (user.phone decoded, EMAIL_IDENTITY_CONTRACT.md v2). A number from a shared vcard keeps the stock row.
-     */
-    private String owpengramProfileEmail(TLRPC.User user) {
-        if (user == null || !TextUtils.isEmpty(vcardPhone) || !getMessagesController().owpengramHidesPhones()) {
-            return null;
-        }
-        if (owpengramShowsOwnEmail(user)) {
-            return getMessagesController().owpengramAccountEmail;
-        }
-        if (UserObject.isUserSelf(user)) {
-            return null;
-        }
-        return getMessagesController().owpengramPhoneEmail(user.phone);
-    }
-
-    /** OwpenGram v2: long-press on a peer's email row offers Copy (a tap copies at once). */
-    private boolean owpengramEmailRowOptions(View view) {
-        final TLRPC.User user = getMessagesController().getUser(userId);
-        final String email = owpengramProfileEmail(user);
-        if (email == null || getParentActivity() == null) {
-            return false;
-        }
-        final ItemOptions o = ItemOptions.makeOptions(this, view);
-        o.setScrimViewBackground(listView.getClipBackground(view));
-        o.add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
-            AndroidUtilities.addToClipboard(email);
-            if (AndroidUtilities.shouldShowClipboardToast()) {
-                BulletinFactory.of(this).createCopyBulletin(getString(R.string.EmailCopied)).show();
-            }
-        });
-        o.show();
-        return true;
-    }
-
     private boolean editRow(View view, int position) {
         if (!myProfile) return false;
 
@@ -17282,9 +17198,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (textToCopy != null) textToCopy = "@" + textToCopy;
             copyButton = getString(R.string.ProfileCopyUsername);
             copiedText = getString(R.string.UsernameCopied);
-        } else if (position == phoneRow && getMessagesController().owpengramOwnEmailIdentity(user)) {
-            textToCopy = getMessagesController().owpengramAccountEmail;
-            copiedText = getString(R.string.TextCopied);
         } else if (position == phoneRow) {
             textToCopy = user.phone;
             copiedText = getString(R.string.PhoneCopied);
@@ -17383,7 +17296,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             itemOptions.add(R.drawable.msg_edit, getString(R.string.ProfileEditBio), () -> {
                 presentFragment(new UserInfoActivity());
             });
-        } else if (position == phoneRow && !getMessagesController().owpengramOwnEmailIdentity(user)) {
+        } else if (position == phoneRow) {
             itemOptions.add(R.drawable.menu_storage_path, getString(R.string.ProfilePhoneEdit), () -> {
                 presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER));
             });

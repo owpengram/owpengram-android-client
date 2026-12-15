@@ -44,7 +44,6 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
@@ -334,19 +333,6 @@ public class PhonebookShareAlert extends BottomSheet {
                 }
             }
         }
-        // OwpenGram email server: stand-in numbers are never shown, shared or saved to the phonebook
-        final MessagesController owpgController = MessagesController.getInstance(currentAccount);
-        if (owpgController.owpengramHidesPhones()) {
-            for (int a = phones.size() - 1; a >= 0; a--) {
-                if (owpgController.isOwpengramStandInPhone(phones.get(a).getValue(false))) {
-                    phones.remove(a);
-                }
-            }
-            // v2: another person's email goes into the vCard as EMAIL, where a phone share has TEL
-            if (!isImport) {
-                org.telegram.owpengram.OwpengramIdentity.addEmailVcardItem(currentAccount, user, other);
-            }
-        }
         currentUser = new TLRPC.TL_userContact_old2();
         if (user != null) {
             currentUser.id = user.id;
@@ -355,7 +341,7 @@ public class PhonebookShareAlert extends BottomSheet {
             currentUser.status = user.status;
             currentUser.first_name = user.first_name;
             currentUser.last_name = user.last_name;
-            currentUser.phone = owpgController.isOwpengramStandInPhone(user.phone) ? "" : user.phone;
+            currentUser.phone = user.phone;
             if (vcard != null) {
                 currentUser.restriction_reason = vcard;
             }
@@ -953,9 +939,6 @@ public class PhonebookShareAlert extends BottomSheet {
                         for (int b = item.vcardData.size() - 1; b >= 0; b--) {
                             builder.insert(idx, item.vcardData.get(b) + "\n");
                         }
-                    }
-                    if (currentUser.phone == null && MessagesController.getInstance(currentAccount).owpengramHidesPhones()) {
-                        currentUser.phone = ""; // OwpenGram email server: an email-only vCard, phone_number ""
                     }
                     currentUser.restriction_reason.clear();
                     TLRPC.RestrictionReason reason = new TLRPC.RestrictionReason();

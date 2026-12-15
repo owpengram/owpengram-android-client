@@ -13707,23 +13707,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void shareMyContact(int type, MessageObject messageObject) {
-        final boolean owpgEmail = getMessagesController().owpengramHidesPhones();
-        if (owpgEmail && type == 1) {
-            // OwpenGram email server: "share my phone number" (contacts.acceptContact) is never offered, the number is a stand-in.
-            return;
-        }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
-        builder.setTitle(LocaleController.getString(owpgEmail ? R.string.OwpgShareEmailTitle : R.string.ShareYouPhoneNumberTitle));
-        if (owpgEmail) {
-            // OwpenGram email server: the server turns the shared contact into the email, so the confirmation names it.
-            final String peerName;
-            if (currentUser != null) {
-                peerName = currentUser.bot && UserObject.getPublicUsername(currentUser) != null ? "@" + UserObject.getPublicUsername(currentUser) : UserObject.getUserName(currentUser);
-            } else {
-                peerName = currentChat != null ? currentChat.title : "";
-            }
-            builder.setMessage(org.telegram.owpengram.OwpengramIdentity.shareEmailText(currentAccount, peerName));
-        } else if (currentUser != null) {
+        builder.setTitle(LocaleController.getString(R.string.ShareYouPhoneNumberTitle));
+        if (currentUser != null) {
             if (currentUser.bot) {
                 builder.setMessage(LocaleController.getString(R.string.AreYouSureShareMyContactInfoBot));
             } else {
@@ -13732,7 +13718,7 @@ public class ChatActivity extends BaseFragment implements
         } else {
             builder.setMessage(LocaleController.getString(R.string.AreYouSureShareMyContactInfo));
         }
-        builder.setPositiveButton(LocaleController.getString(owpgEmail ? R.string.OwpgShareEmailButton : R.string.ShareContact), (dialogInterface, i) -> {
+        builder.setPositiveButton(LocaleController.getString(R.string.ShareContact), (dialogInterface, i) -> {
             if (type == 1) {
                 TLRPC.TL_contacts_acceptContact req = new TLRPC.TL_contacts_acceptContact();
                 req.id = getMessagesController().getInputUser(currentUser);
@@ -20819,10 +20805,8 @@ public class ChatActivity extends BaseFragment implements
                 final boolean spam = isSpamMarkedDialog();
                 final boolean premium = !spam && getMessagesController().isPremiumUser(currentUser);
                 final TLRPC.EmojiStatus emojiStatus = !spam && !titleEmojiStatusHidden ? currentUser.emoji_status : null;
-                // OwpenGram: the email on an email server (v2), never a stand-in; stock elsewhere
-                final String owpgPhoneTitle = getMessagesController().owpengramFormatUserPhone(currentUser);
-                if (!TextUtils.isEmpty(owpgPhoneTitle)) {
-                    avatarContainer.setTitle(owpgPhoneTitle, currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
+                if (!TextUtils.isEmpty(currentUser.phone)) {
+                    avatarContainer.setTitle(PhoneFormat.getInstance().format("+" + currentUser.phone), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 } else {
                     avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 }
@@ -35650,9 +35634,7 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_ADD_CONTACT: {
                 Bundle args = new Bundle();
                 args.putLong("user_id", selectedObject.messageOwner.media.user_id);
-                if (!getMessagesController().owpengramHidesPhones()) {
-                    args.putString("phone", selectedObject.messageOwner.media.phone_number);
-                }
+                args.putString("phone", selectedObject.messageOwner.media.phone_number);
                 args.putBoolean("addContact", true);
                 presentFragment(new ContactAddActivity(args));
                 break;
@@ -37861,12 +37843,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void openVCard(TLRPC.User user, String phone, String vcard, String first_name, String last_name) {
-        if (getMessagesController().isOwpengramStandInPhone(phone)) {
-            phone = null; // OwpenGram email server: a stand-in number is never shown or saved
-            if (user == null && TextUtils.isEmpty(vcard)) {
-                return;
-            }
-        }
         if (user != null) {
             Bundle args = new Bundle();
             args.putLong("user_id", user.id);
@@ -43555,10 +43531,7 @@ public class ChatActivity extends BaseFragment implements
 
                     Bundle args = new Bundle();
                     args.putLong("user_id", user.id);
-                    if (!getMessagesController().owpengramHidesPhones()) {
-                        // OwpenGram email server: no stand-in or vcard email posing as the number
-                        args.putString("phone", phone);
-                    }
+                    args.putString("phone", phone);
                     args.putBoolean("addContact", true);
                     presentFragment(new ContactAddActivity(args));
                 }
@@ -47678,7 +47651,7 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_ADD_CONTACT);
                         icons.add(R.drawable.msg_addcontact);
                     }
-                    if (!TextUtils.isEmpty(selectedObject.messageOwner.media.phone_number) && !getMessagesController().isOwpengramStandInPhone(selectedObject.messageOwner.media.phone_number)) {
+                    if (!TextUtils.isEmpty(selectedObject.messageOwner.media.phone_number)) {
                         if (!noforwardsOrPaidMedia) {
                             items.add(LocaleController.getString(R.string.Copy));
                             options.add(OPTION_COPY_PHONE_NUMBER);
@@ -47869,7 +47842,7 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_ADD_CONTACT);
                         icons.add(R.drawable.msg_addcontact);
                     }
-                    if (!TextUtils.isEmpty(selectedObject.messageOwner.media.phone_number) && !getMessagesController().isOwpengramStandInPhone(selectedObject.messageOwner.media.phone_number)) {
+                    if (!TextUtils.isEmpty(selectedObject.messageOwner.media.phone_number)) {
                         if (!noforwardsOrPaidMedia) {
                             items.add(LocaleController.getString(R.string.Copy));
                             options.add(OPTION_COPY_PHONE_NUMBER);

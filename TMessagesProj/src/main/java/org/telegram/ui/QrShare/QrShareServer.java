@@ -123,8 +123,7 @@ final class QrShareServer implements NotificationCenter.NotificationCenterDelega
         if (!self) {
             return new Link(prefix, user != null ? UserObject.getUserName(user) : "", false, false, false, userId, false);
         }
-        // OwpenGram email server: never a +<stand-in> link, the contact token below instead
-        if (user != null && user.phone != null && isPhonePublic(account) && !controller.isOwpengramStandInPhone(user.phone)) {
+        if (user != null && user.phone != null && isPhonePublic(account)) {
             final String phone = user.phone.startsWith("+") ? user.phone : "+" + user.phone;
             return new Link(prefix + phone, phone, false, false, true, userId, true);
         }

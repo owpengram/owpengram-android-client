@@ -274,32 +274,6 @@ public class SearchAdapterHelper {
                 localServerSearch.clear();
                 hasChanged = false;
             }
-            // OwpenGram email server (EMAIL_IDENTITY_CONTRACT.md v2): a full email finds the person as a full number
-            // does in Telegram: contacts.resolvePhone with the encoded email, after contacts.search's results
-            final String owpgEncodedEmail = canAddGroupsOnly ? null : owpgEncodedEmailQuery(query);
-            if (owpgEncodedEmail != null) {
-                final TLRPC.TL_contacts_resolvePhone req = new TLRPC.TL_contacts_resolvePhone();
-                req.phone = owpgEncodedEmail;
-                requests.add(new Pair<>(req, (response, error) -> {
-                    if (!delegate.canApplySearchResults(searchId) || !(response instanceof TLRPC.TL_contacts_resolvedPeer)) {
-                        return;
-                    }
-                    final TLRPC.TL_contacts_resolvedPeer res = (TLRPC.TL_contacts_resolvedPeer) response;
-                    MessagesController.getInstance(currentAccount).putUsers(res.users, false);
-                    MessagesController.getInstance(currentAccount).putChats(res.chats, false);
-                    MessagesStorage.getInstance(currentAccount).putUsersAndChats(res.users, res.chats, true, true);
-                    if (!(res.peer instanceof TLRPC.TL_peerUser)) {
-                        return;
-                    }
-                    final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(res.peer.user_id);
-                    if (user == null || globalSearchMap.indexOfKey(user.id) >= 0 || !allowBots && user.bot || !allowSelf && user.self
-                            || user.id == exceptDialogId || !allowGlobalResults && !user.contact || !filter(user)) {
-                        return;
-                    }
-                    globalSearch.add(0, user);
-                    globalSearchMap.put(user.id, user);
-                }));
-            }
         }
         if (!canAddGroupsOnly && phoneNumbers && query.startsWith("+") && query.length() > 3) {
             phonesSearch.clear();
@@ -368,18 +342,6 @@ public class SearchAdapterHelper {
         if (hasChanged) {
             delegate.onDataSetChanged(searchId);
         }
-    }
-
-    /** OwpenGram v2: the encoded email (EmailSignupPhone) of a query that is a full email, on an email server; else null. */
-    private String owpgEncodedEmailQuery(String query) {
-        if (query == null || !MessagesController.getInstance(currentAccount).owpengramHidesPhones()) {
-            return null;
-        }
-        final String q = query.trim();
-        if (!q.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}")) {
-            return null;
-        }
-        return org.telegram.owpengram.EmailSignupPhone.encode(q);
     }
 
     private void removeGroupSearchFromGlobal() {

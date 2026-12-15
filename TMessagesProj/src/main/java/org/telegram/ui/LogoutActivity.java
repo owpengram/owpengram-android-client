@@ -89,11 +89,7 @@ public class LogoutActivity extends BaseFragment {
             passcodeRow = -1;
         }
         cacheRow = rowCount++;
-        if (getMessagesController().owpengramOwnEmailIdentity(getUserConfig().getCurrentUser())) {
-            phoneRow = -1; // OwpenGram email-signup server: no number to change
-        } else {
-            phoneRow = rowCount++;
-        }
+        phoneRow = rowCount++;
         supportRow = rowCount++;
         alternativeSectionRow = rowCount++;
         logoutRow = rowCount++;

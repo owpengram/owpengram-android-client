@@ -80,11 +80,6 @@ public class UserObject {
             return LocaleController.getString(R.string.HiddenName);
         }
         String name = AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(ContactsController.formatName(user.first_name, user.last_name)));
-        if (name.length() == 0 && org.telegram.owpengram.EmailSignupPhone.isEmailSignupPhone(user.phone)) {
-            // OwpenGram email server: an encoded email (letters, never in a real number) is shown as the email
-            final String email = org.telegram.owpengram.EmailSignupPhone.decode(user.phone);
-            return email != null ? email : name;
-        }
         return name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format("+" + user.phone);
     }
 

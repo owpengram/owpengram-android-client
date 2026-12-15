@@ -4710,7 +4710,7 @@ public class NotificationsController extends BaseController implements Notificat
             Uri sound = null;
 
             mBuilder.setCategory(NotificationCompat.CATEGORY_MESSAGE);
-            if (chat == null && user != null && user.phone != null && user.phone.length() > 0 && !MessagesController.isOwpengramStandInPhone(currentAccount, user.phone)) {
+            if (chat == null && user != null && user.phone != null && user.phone.length() > 0) {
                 mBuilder.addPerson("tel:+" + user.phone);
             }
 
@@ -5802,7 +5802,7 @@ public class NotificationsController extends BaseController implements Notificat
                 }
             }
 
-            if (chat == null && user != null && user.phone != null && user.phone.length() > 0 && !MessagesController.isOwpengramStandInPhone(currentAccount, user.phone)) {
+            if (chat == null && user != null && user.phone != null && user.phone.length() > 0) {
                 builder.addPerson("tel:+" + user.phone);
             }
 

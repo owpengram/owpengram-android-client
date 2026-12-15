@@ -5611,7 +5611,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			builder.setFullScreenIntent(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_MUTABLE), true);
 			if (userOrChat instanceof TLRPC.User) {
 				TLRPC.User user = (TLRPC.User) userOrChat;
-				if (!TextUtils.isEmpty(user.phone) && !MessagesController.isOwpengramStandInPhone(currentAccount, user.phone)) {
+				if (!TextUtils.isEmpty(user.phone)) {
 					builder.addPerson("tel:" + user.phone);
 				}
 			}

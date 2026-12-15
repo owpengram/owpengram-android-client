@@ -2260,15 +2260,11 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 final int account = currentAccount;
                 final MyWebView finalWebView = webView;
                 final String[] status = new String[] { "cancelled" };
-                // OwpenGram email server: the server turns the shared contact into the email, so the confirmation names it.
-                final boolean owpgEmail = MessagesController.getInstance(currentAccount).owpengramHidesPhones();
                 AlertDialog.Builder builder = new AlertDialog.Builder(getContext(), resourcesProvider);
-                builder.setTitle(getString(owpgEmail ? R.string.OwpgShareEmailTitle : R.string.ShareYouPhoneNumberTitle));
+                builder.setTitle(getString(R.string.ShareYouPhoneNumberTitle));
                 SpannableStringBuilder message = new SpannableStringBuilder();
                 String botName = UserObject.getUserName(botUser);
-                if (owpgEmail) {
-                    message.append(org.telegram.owpengram.OwpengramIdentity.shareEmailText(currentAccount, botName));
-                } else if (!TextUtils.isEmpty(botName)) {
+                if (!TextUtils.isEmpty(botName)) {
                     message.append(AndroidUtilities.replaceTags(formatString(R.string.AreYouSureShareMyContactInfoWebapp, botName)));
                 } else {
                     message.append(AndroidUtilities.replaceTags(getString(R.string.AreYouSureShareMyContactInfoBot)));
@@ -2279,7 +2275,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     message.append(getString(R.string.AreYouSureShareMyContactInfoBotUnblock));
                 }
                 builder.setMessage(message);
-                builder.setPositiveButton(getString(owpgEmail ? R.string.OwpgShareEmailButton : R.string.ShareContact), (di, i) -> {
+                builder.setPositiveButton(getString(R.string.ShareContact), (di, i) -> {
                     status[0] = null;
                     di.dismiss();
 

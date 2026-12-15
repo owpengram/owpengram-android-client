@@ -121,17 +121,6 @@ public class ActionIntroActivity extends BaseFragment implements LocationControl
     }
 
     @Override
-    public boolean onFragmentCreate() {
-        // OwpenGram: on an email-signup server the number is only a stand-in for the login
-        // email, so there is no number to change (every entry point lands here).
-        if (currentType == ACTION_TYPE_CHANGE_PHONE_NUMBER
-                && getMessagesController().owpengramOwnEmailIdentity(getUserConfig().getCurrentUser())) {
-            return false;
-        }
-        return super.onFragmentCreate();
-    }
-
-    @Override
     public View createView(Context context) {
         if (actionBar != null) {
             ThemeBind.backgroundColor(actionBar, Theme.key_windowBackgroundWhite);

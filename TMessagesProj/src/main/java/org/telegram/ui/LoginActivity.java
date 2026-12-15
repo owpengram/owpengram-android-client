@@ -1705,57 +1705,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private boolean pendingSwitchingAccount;
 
-    /**
-     * OwpenGram: the login just completed is the same user on the same server as an account already signed in (an
-     * email login can't be matched before the code, unlike a phone number): log the new authorization out, keep the
-     * slot free and switch to the existing account, as desktop does in intro_step.cpp.
-     */
-    private boolean owpengramSwitchToExistingAccount(TLRPC.User user) {
-        if (user == null || !(getParentActivity() instanceof LaunchActivity)) {
-            return false;
-        }
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (a == currentAccount) {
-                continue;
-            }
-            final UserConfig userConfig = UserConfig.getInstance(a);
-            if (!userConfig.isClientActivated() || userConfig.getClientUserId() != user.id) {
-                continue;
-            }
-            if (ConnectionsManager.getInstance(a).isTestBackend() != testBackend || !OwpengramServers.sameAccountServer(a, currentAccount)) {
-                continue;
-            }
-            final int existing = a;
-            final ConnectionsManager connectionsManager = ConnectionsManager.getInstance(currentAccount);
-            connectionsManager.sendRequest(new TLRPC.TL_auth_logOut(), (response, error) -> connectionsManager.cleanup(false), ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors);
-            if (newAccount) {
-                OwpengramServers.clearServerForAccount(currentAccount);
-            }
-            clearCurrentState();
-            newAccount = false;
-            Toast.makeText(ApplicationLoader.applicationContext, getString(R.string.AccountAlreadyLoggedIn), Toast.LENGTH_SHORT).show();
-            if (UserConfig.selectedAccount != existing) {
-                ((LaunchActivity) getParentActivity()).switchToAccount(existing, true);
-            }
-            finishFragment();
-            return true;
-        }
-        return false;
-    }
-
     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
-        // OwpenGram: on an email server (ServerSelectFragment read email_signup_enabled before this login) a second
-        // sign-in of the same user doesn't get a second slot, and the account starts without phonebook sync.
-        final boolean owpgHidesPhones = emailSignupEnabled;
-        if (owpgHidesPhones && owpengramSwitchToExistingAccount(res.user)) {
-            return;
-        }
-        MessagesController.getInstance(currentAccount).owpengramStartLogin(emailSignupEnabled);
         MessagesController.getInstance(currentAccount).cleanup();
         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
         UserConfig.getInstance(currentAccount).clearConfig();
         MessagesController.getInstance(currentAccount).cleanup();
-        UserConfig.getInstance(currentAccount).syncContacts = syncContacts && !owpgHidesPhones;
+        UserConfig.getInstance(currentAccount).syncContacts = syncContacts;
         UserConfig.getInstance(currentAccount).setCurrentUser(res.user);
         UserConfig.getInstance(currentAccount).saveConfig(true);
         MessagesStorage.getInstance(currentAccount).cleanup(true);
@@ -2741,8 +2696,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             });
 
             int bottomMargin = 72;
-            // OwpenGram: an email server's phone fallback doesn't offer contact sync (the email is the identity)
-            if (newAccount && activityMode == MODE_LOGIN && !emailSignupEnabled) {
+            if (newAccount && activityMode == MODE_LOGIN) {
                 syncContactsBox = new CheckBoxCell(context, 2);
                 syncContactsBox.setText(getString("SyncContacts", R.string.SyncContacts), "", syncContacts, false);
                 addView(syncContactsBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 16, 0, 16 + (LocaleController.isRTL && AndroidUtilities.isSmallScreen() ? 56 : 0), 0));

@@ -1344,9 +1344,8 @@ public class PopupNotificationActivity extends Activity implements NotificationC
             return;
         }
         if (currentUser.id / 1000 != 777 && currentUser.id / 1000 != 333 && ContactsController.getInstance(currentMessageObject.currentAccount).contactsDict.get(currentUser.id) == null && (ContactsController.getInstance(currentMessageObject.currentAccount).contactsDict.size() != 0 || !ContactsController.getInstance(currentMessageObject.currentAccount).isLoadingContacts())) {
-            final String owpgPhone = MessagesController.getInstance(currentMessageObject.currentAccount).owpengramFormatUserPhone(currentUser);
-            if (!TextUtils.isEmpty(owpgPhone)) {
-                nameTextView.setText(owpgPhone); // OwpenGram: email on an email server, never a stand-in
+            if (currentUser.phone != null && currentUser.phone.length() != 0) {
+                nameTextView.setText(PhoneFormat.getInstance().format("+" + currentUser.phone));
             } else {
                 nameTextView.setText(UserObject.getUserName(currentUser));
             }

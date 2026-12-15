@@ -66,12 +66,6 @@ public class AppGlobalConfig {
     public final ConfigString premiumTosUrl = ConfigString.builder().name("premium_tos_url").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
     public final ConfigString tosUrl = ConfigString.builder().name("tos_url").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
 
-    // OwpenGram: what identifies a person on this account's server: "email" or "phone" (later "login", "mnemonic").
-    // Absent: email_signup_enabled decides (MessagesController.owpengramIdentityKind). Telegram never sends it.
-    public final ConfigString owpengramIdentity = ConfigString.builder().name("owpengram_identity").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
-    // OwpenGram: the prefixes of the stand-in numbers an email server gives its accounts (MessagesController.isOwpengramStandInPhone).
-    public final ConfigStringSet emailSignupPhonePrefixes = ConfigStringSet.builder().name("email_signup_phone_prefixes").defaultValue(Collections.singleton("888")).ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
-
     public final ConfigBoolean needAgeVideoVerification = ConfigBoolean.builder().name("need_age_video_verification").build(registry);
 
     public final ConfigInt starsStarGiftResaleCommissionPermille = ConfigInt.builder().name("stars_stargift_resale_commission_permille").defaultValue(800).range(0, 1000).build(registry);
