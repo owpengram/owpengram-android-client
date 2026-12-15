@@ -3581,7 +3581,9 @@
     <string name="OwpgPrivacyEmail">Email</string>
     <string name="OwpgWhoCanSeeEmailTitle">Who can see my email?</string>
     <string name="OwpgFindMeByEmailTitle">Who can find me by my email?</string>
-    <string name="OwpgFindMeByEmailInfo">People who enter your email address when adding a contact can find your account.</string>
+    <string name="OwpgFindMeByEmail">Find Me by Email</string>
+    <string name="OwpgFindMeByEmailHint">Who can find you by searching your full email address.</string>
+    <string name="OwpgWhoCanSeeEmailInfo">Choose who can see your email address in your profile. To choose who can find you by your email, use Find Me by Email.</string>
     <string name="OwpgNewContactEmailNotFound">No account with this email, or they don\'t allow being found by email.</string>
     <string name="OwpgNewContactEmailFound">There is an account with this email.</string>
     <string name="OwpgNewContactEmailInContacts">This person is already in your contacts. **View >**</string>

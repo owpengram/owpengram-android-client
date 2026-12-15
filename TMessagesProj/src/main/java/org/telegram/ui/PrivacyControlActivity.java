@@ -484,11 +484,20 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
 
     /**
      * OwpenGram: on a server whose numbers are stand-ins (email server) the email plays the phone number's role
-     * (EMAIL_IDENTITY_CONTRACT.md v2): this screen is "Email" and holds "Who can see my email?" (privacyKeyPhoneNumber,
-     * with exceptions) and "Who can find me by my email?" (privacyKeyAddedByPhone), the second one always shown.
+     * (EMAIL_IDENTITY_CONTRACT.md v2). The phone screen is "Email": only "Who can see my email?" (privacyKeyPhoneNumber,
+     * with exceptions). "Who can find me by my email?" (privacyKeyAddedByPhone) is its own screen, see
+     * {@link #owpgFindByEmail()}, so the stock "who can find me by my number" section is never shown here.
+     */
+    private boolean owpgEmailScreen() {
+        return rulesType == PRIVACY_RULES_TYPE_PHONE && getMessagesController().owpengramHidesPhones();
+    }
+
+    /**
+     * OwpenGram: "Find Me by Email" (privacyKeyAddedByPhone as a screen of its own, email servers): Everybody / My
+     * Contacts / Nobody, no exceptions. No rules means Everybody (the server default for this key).
      */
     private boolean owpgFindByEmail() {
-        return rulesType == PRIVACY_RULES_TYPE_PHONE && getMessagesController().owpengramHidesPhones();
+        return rulesType == PRIVACY_RULES_TYPE_ADDED_BY_PHONE;
     }
 
     public PrivacyControlActivity(int type, boolean load) {
@@ -548,6 +557,8 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
 
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         if (owpgFindByEmail()) {
+            simpleActionBar.setTitle(LocaleController.getString(R.string.OwpgFindMeByEmail));
+        } else if (owpgEmailScreen()) {
             simpleActionBar.setTitle(LocaleController.getString(R.string.OwpgPrivacyEmail));
         } else if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
             simpleActionBar.setTitle(LocaleController.getString(R.string.PrivacyPhone));
@@ -1065,7 +1076,7 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         TL_account.setPrivacy req = new TL_account.setPrivacy();
         if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
             req.key = new TLRPC.TL_inputPrivacyKeyPhoneNumber();
-            if (currentType == TYPE_NOBODY || owpgFindByEmail()) {
+            if (currentType == TYPE_NOBODY && !owpgEmailScreen()) {
                 TL_account.setPrivacy req2 = new TL_account.setPrivacy();
                 req2.key = new TLRPC.TL_inputPrivacyKeyAddedByPhone();
                 if (currentSubType == 0) {
@@ -1086,6 +1097,8 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                     }
                 }), ConnectionsManager.RequestFlagFailOnServerErrors);
             }
+        } else if (owpgFindByEmail()) {
+            req.key = new TLRPC.TL_inputPrivacyKeyAddedByPhone();
         } else if (rulesType == PRIVACY_RULES_TYPE_FORWARDS) {
             req.key = new TLRPC.TL_inputPrivacyKeyForwards();
         } else if (rulesType == PRIVACY_RULES_TYPE_PHOTO) {
@@ -1315,7 +1328,7 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         currentMinus = new ArrayList<>();
         ArrayList<TLRPC.PrivacyRule> privacyRules = ContactsController.getInstance(currentAccount).getPrivacyRules(rulesType);
         if (privacyRules == null || privacyRules.size() == 0) {
-            currentType = TYPE_NOBODY;
+            currentType = owpgFindByEmail() ? TYPE_EVERYBODY : TYPE_NOBODY;
         } else {
             int type = -1;
             boolean premium = false;
@@ -1442,7 +1455,7 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
         if (initialRulesType != currentType) {
             return true;
         }
-        if (rulesType == PRIVACY_RULES_TYPE_PHONE && (currentType == TYPE_NOBODY || owpgFindByEmail()) && initialRulesSubType != currentSubType) {
+        if (rulesType == PRIVACY_RULES_TYPE_PHONE && currentType == TYPE_NOBODY && !owpgEmailScreen() && initialRulesSubType != currentSubType) {
             return true;
         }
         if (currentType != 0 && initialPlusPremium[currentType == TYPE_CONTACTS ? 0 : 1] != currentPlusPremium[currentType == TYPE_CONTACTS ? 0 : 1]) {
@@ -1548,14 +1561,15 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
             rulesType == PRIVACY_RULES_TYPE_VOICE_MESSAGES ||
             rulesType == PRIVACY_RULES_TYPE_INVITE ||
             rulesType == PRIVACY_RULES_TYPE_BIRTHDAY ||
-            rulesType == PRIVACY_RULES_TYPE_GIFTS
+            rulesType == PRIVACY_RULES_TYPE_GIFTS ||
+            owpgFindByEmail()
         ) {
             nobodyRow = rowCount++;
         }
         if (getMessagesController().config.starsPaidMessagesAvailable.get() && rulesType == PRIVACY_RULES_TYPE_MESSAGES) {
             payRow = rowCount++;
         }
-        if (rulesType == PRIVACY_RULES_TYPE_PHONE && (currentType == TYPE_NOBODY || owpgFindByEmail())) {
+        if (rulesType == PRIVACY_RULES_TYPE_PHONE && currentType == TYPE_NOBODY && !owpgEmailScreen()) {
             phoneDetailRow = rowCount++;
             phoneSectionRow = rowCount++;
             phoneEverybodyRow = rowCount++;
@@ -1581,6 +1595,8 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                     shareDetailRow = rowCount++;
                 }
             }
+        } else if (owpgFindByEmail()) {
+            // OwpenGram "Find Me by Email": no exceptions
         } else if (rulesType != PRIVACY_RULES_TYPE_VOICE_MESSAGES || getUserConfig().isPremium()) {
             shareSectionRow = rowCount++;
             if (currentType == TYPE_NOBODY || currentType == TYPE_CONTACTS) {
@@ -2060,7 +2076,9 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                             }, null, false, false, getResourceProvider()).create());
                         }), true));
                     } else if (position == detailRow && owpgFindByEmail()) {
-                        privacyCell.setText(LocaleController.getString(R.string.OwpgFindMeByEmailInfo));
+                        privacyCell.setText(LocaleController.getString(R.string.OwpgFindMeByEmailHint));
+                    } else if (position == detailRow && owpgEmailScreen()) {
+                        privacyCell.setText(LocaleController.getString(R.string.OwpgWhoCanSeeEmailInfo));
                     } else if (position == detailRow) {
                         if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
                             if (prevSubtypeContacts = (currentType == TYPE_NOBODY && currentSubType == 1)) {
@@ -2167,6 +2185,8 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == sectionRow) {
                         if (owpgFindByEmail()) {
+                            headerCell.setText(LocaleController.getString(R.string.OwpgFindMeByEmailTitle));
+                        } else if (owpgEmailScreen()) {
                             headerCell.setText(LocaleController.getString(R.string.OwpgWhoCanSeeEmailTitle));
                         } else if (rulesType == PRIVACY_RULES_TYPE_PHONE) {
                             headerCell.setText(LocaleController.getString(R.string.PrivacyPhoneTitle));
@@ -2204,7 +2224,7 @@ public class PrivacyControlActivity extends BaseFragment implements Notification
                     } else if (position == p2pSectionRow) {
                         headerCell.setText(LocaleController.getString(R.string.PrivacyP2PHeader));
                     } else if (position == phoneSectionRow) {
-                        headerCell.setText(LocaleController.getString(owpgFindByEmail() ? R.string.OwpgFindMeByEmailTitle : R.string.PrivacyPhoneTitle2));
+                        headerCell.setText(LocaleController.getString(R.string.PrivacyPhoneTitle2));
                     } else if (position == priceHeaderRow) {
                         headerCell.setText(getString(R.string.PrivateMessagesPriceHeader));
                     } else if (position == giftTypesHeaderRow) {
