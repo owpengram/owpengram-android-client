@@ -587,13 +587,18 @@ public class BoostRepository {
 
                 for (int i = 0; i < help_countriesList.countries.size(); i++) {
                     TLRPC.TL_help_country country = help_countriesList.countries.get(i);
+                    final boolean isAnonymousNumbers = AnonymousNumbers.isCountry(country.iso2);
+                    if (isAnonymousNumbers) {
+                        // OwpenGram +0: listed for giveaways too, under the server's default_name.
+                        country.name = country.default_name = AnonymousNumbers.name(country.default_name);
+                    }
                     if (country.name != null) {
                         country.default_name = country.name;
                     }
-                    if (country.hidden) {
+                    if (country.hidden && !isAnonymousNumbers) {
                         continue;
                     }
-                    if (country.iso2.equalsIgnoreCase("FT") || AnonymousNumbers.isCountry(country.iso2)) {
+                    if (country.iso2.equalsIgnoreCase("FT")) {
                         continue;
                     }
                     String letter = country.default_name.substring(0, 1).toUpperCase();
