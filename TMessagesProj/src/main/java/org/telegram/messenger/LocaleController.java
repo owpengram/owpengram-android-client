@@ -874,8 +874,18 @@ public class LocaleController {
     // unrelated version-based refresh happened to fire. null means not yet checked.
     private String lastActiveServerScope;
 
+    // OwpenGram: the langpack is app-wide but servers differ (an OwpenGram server says
+    // "OwpenGram" where Telegram says "Telegram"), so only the selected account's server
+    // may update it. Background accounts are ignored; switching accounts reloads the pack.
+    private static boolean isLangpackAccount(int account) {
+        return account == UserConfig.selectedAccount;
+    }
+
     public void checkUpdateForCurrentRemoteLocale(int currentAccount, int version, int baseVersion) {
         if (currentLocaleInfo == null || !currentLocaleInfo.isRemote() && !currentLocaleInfo.isUnofficial()) {
+            return;
+        }
+        if (!isLangpackAccount(currentAccount)) {
             return;
         }
         if (currentLocaleInfo.hasBaseLang()) {
@@ -3128,6 +3138,13 @@ public class LocaleController {
 
     // requested is true for the answer to our own getDifference / getLangPack
     private void saveRemoteLocaleStrings(LocaleInfo localeInfo, final TLRPC.TL_langPackDifference difference, int currentAccount, boolean requested, Runnable onDone) {
+        if (!isLangpackAccount(currentAccount)) {
+            FileLog.d("saveRemoteLocaleStrings: account " + currentAccount + " is not selected, ignore");
+            if (onDone != null) {
+                onDone.run();
+            }
+            return;
+        }
         if (difference == null || difference.strings.isEmpty() || localeInfo == null || localeInfo.isLocal()) {
             FileLog.d("saveRemoteLocaleStrings: empty difference=" + (difference == null || difference.strings.isEmpty()) + "; locale is local or null=" + (localeInfo == null || localeInfo.isLocal()));
             if (difference != null && localeInfo != null && !localeInfo.isLocal() && difference.from_version != 0) {
@@ -3412,7 +3429,7 @@ public class LocaleController {
     }
 
     public void loadRemoteLanguages(final int currentAccount, boolean applyCurrent) {
-        if (!shouldUseCloudLangPack()) {
+        if (!shouldUseCloudLangPack() || !isLangpackAccount(currentAccount)) {
             return;
         }
         if (loadingRemoteLanguages) {
@@ -3516,7 +3533,8 @@ public class LocaleController {
         final long now = SystemClock.elapsedRealtime();
         // requests wait for the network, so only give up on one that never called back for long
         final boolean stale = inFlight != null && now - inFlight.startTime >= 5 * 60_000;
-        if (inFlight != null && !stale && (inFlight.full || !full)) {
+        // a request of another account (the one selected before a switch) is not shared
+        if (inFlight != null && !stale && inFlight.account == account && (inFlight.full || !full)) {
             FileLog.d("applyRemoteLanguage " + key + " is already loading" + (inFlight.full ? " the whole langpack" : "") + ", wait for it");
             inFlight.waiters.add(onDone);
             return null;
@@ -3560,6 +3578,13 @@ public class LocaleController {
         }
         if (!shouldUseCloudLangPack()) {
             // Cloud language packs are disabled — never fetch from the server.
+            if (onDone != null) {
+                onDone.run();
+            }
+            return 0;
+        }
+        if (!isLangpackAccount(currentAccount)) {
+            FileLog.d("applyRemoteLanguage: account " + currentAccount + " is not selected, ignore");
             if (onDone != null) {
                 onDone.run();
             }
