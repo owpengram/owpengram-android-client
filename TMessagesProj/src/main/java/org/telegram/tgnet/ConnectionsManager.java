@@ -919,6 +919,15 @@ public class ConnectionsManager extends BaseController {
     }
 
     public static void onRequestNewServerIpAndPort(final int second, final int currentAccount) {
+        // OwpenGram: the DNS fallback asks Google/Cloudflare DNS for Telegram's backup data
+        // centers (apv3.stel.com) and puts their addresses into the account's config. An
+        // account on any other server only reconnects to its own server.
+        if (!org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+            if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("account" + currentAccount + " is not on Telegram, skip the DNS fallback");
+            }
+            return;
+        }
         Utilities.globalQueue.postRunnable(() -> {
             boolean networkOnline = ApplicationLoader.isNetworkOnline();
             Utilities.stageQueue.postRunnable(() -> {
@@ -1446,6 +1455,9 @@ public class ConnectionsManager extends BaseController {
             Utilities.stageQueue.postRunnable(() -> {
                 FileLog.d("3. currentTask = null, result = " + result);
                 currentTask = null;
+                if (!org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+                    return; // OwpenGram: the account left Telegram while the lookup ran.
+                }
                 if (result != null) {
                     native_applyDnsConfig(currentAccount, result.address, AccountInstance.getInstance(currentAccount).getUserConfig().getClientPhone(), responseDate);
                 } else {
@@ -1567,6 +1579,9 @@ public class ConnectionsManager extends BaseController {
             Utilities.stageQueue.postRunnable(() -> {
                 FileLog.d("5. currentTask = null");
                 currentTask = null;
+                if (!org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+                    return; // OwpenGram: the account left Telegram while the lookup ran.
+                }
                 if (result != null) {
                     native_applyDnsConfig(currentAccount, result.address, AccountInstance.getInstance(currentAccount).getUserConfig().getClientPhone(), responseDate);
                 } else {
