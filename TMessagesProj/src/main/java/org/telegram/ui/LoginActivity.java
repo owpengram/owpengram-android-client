@@ -1705,7 +1705,54 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
 
     private boolean pendingSwitchingAccount;
 
+    /**
+     * OwpenGram: the stock "already logged in" check runs before auth.sendCode and
+     * compares phone numbers (PhoneView), so it never catches an account reached by
+     * email (EmailSignupView sends a synthetic number) or by any other route. After
+     * authorization the user id is known: if that user is already signed in on
+     * another local account on the same server, switch to it instead of keeping a
+     * second copy, and log the new session out (best effort). Returns true if handled.
+     */
+    private boolean switchToExistingAccountIfDuplicate(TLRPC.TL_auth_authorization res) {
+        if (activityMode != MODE_LOGIN || res == null || res.user == null || !(getParentActivity() instanceof LaunchActivity)) {
+            return false;
+        }
+        final boolean testBackend = ConnectionsManager.getInstance(currentAccount).isTestBackend();
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a == currentAccount) {
+                continue;
+            }
+            UserConfig userConfig = UserConfig.getInstance(a);
+            if (!userConfig.isClientActivated() || userConfig.getClientUserId() != res.user.id) {
+                continue;
+            }
+            if (ConnectionsManager.getInstance(a).isTestBackend() != testBackend || !OwpengramServers.sameAccountServer(a, currentAccount)) {
+                continue;
+            }
+            final int newSlot = currentAccount;
+            final ConnectionsManager connectionsManager = ConnectionsManager.getInstance(newSlot);
+            connectionsManager.sendRequest(new TLRPC.TL_auth_logOut(), (response, error) -> connectionsManager.cleanup(false),
+                    ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagFailOnServerErrors);
+            OwpengramServers.clearServerForAccount(newSlot);
+            clearCurrentState();
+            needHideProgress(false);
+            if (getContext() != null) {
+                Toast.makeText(getContext(), getString(R.string.AccountAlreadyLoggedIn), Toast.LENGTH_LONG).show();
+            }
+            newAccount = false;
+            if (UserConfig.selectedAccount != a) {
+                ((LaunchActivity) getParentActivity()).switchToAccount(a, true);
+            }
+            finishFragment();
+            return true;
+        }
+        return false;
+    }
+
     private void onAuthSuccess(TLRPC.TL_auth_authorization res, boolean afterSignup) {
+        if (switchToExistingAccountIfDuplicate(res)) {
+            return;
+        }
         MessagesController.getInstance(currentAccount).cleanup();
         ConnectionsManager.getInstance(currentAccount).setUserId(res.user.id);
         UserConfig.getInstance(currentAccount).clearConfig();
@@ -2150,7 +2197,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 return;
             }
 
+            if (getParentActivity() == null) {
+                return;
+            }
             nextPressed = true;
+            // The server sends the email before it answers auth.sendCode, so this
+            // can take several seconds. The floating button's spinner alone was
+            // easy to miss (18dp, fading in over 380 ms, next to an open system
+            // keyboard and a still-editable field), so it read as a hang: drop
+            // the keyboard and show a blocking spinner until the answer.
+            AndroidUtilities.hideKeyboard(emailField);
             TLRPC.TL_auth_sendCode sendCode = new TLRPC.TL_auth_sendCode();
             sendCode.api_hash = org.telegram.owpengram.OwpengramServers.apiHashForAccount(currentAccount);
             sendCode.api_id = org.telegram.owpengram.OwpengramServers.apiIdForAccount(currentAccount);
@@ -2162,8 +2218,18 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             params.putString("ephone", encoded);
             params.putString("phoneFormated", encoded);
 
+            final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+            final boolean[] done = {false};
             int reqId = ConnectionsManager.getInstance(currentAccount).sendRequest(sendCode, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (done[0]) {
+                    return;
+                }
+                done[0] = true;
                 nextPressed = false;
+                try {
+                    progressDialog.dismiss();
+                } catch (Exception ignore) {
+                }
                 if (error == null) {
                     if (response instanceof TLRPC.TL_auth_sentCodeSuccess) {
                         final TLRPC.auth_Authorization auth = ((TLRPC.TL_auth_sentCodeSuccess) response).authorization;
@@ -2190,7 +2256,20 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 }
                 needHideProgress(false);
             }), ConnectionsManager.RequestFlagFailOnServerErrors | ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagTryDifferentDc | ConnectionsManager.RequestFlagEnableUnauthorized);
-            needShowProgress(reqId);
+            // Same floating-button progress as PhoneView: floating type, no delay.
+            currentDoneType = DONE_TYPE_FLOATING;
+            needShowProgress(reqId, false);
+            // Tapping the spinner offers "Stop loading?"; Stop cancels the request
+            // (a cancelled request never calls back, so reset here).
+            progressDialog.setOnCancelListener(d -> {
+                if (done[0]) {
+                    return;
+                }
+                done[0] = true;
+                nextPressed = false;
+                needHideProgress(true);
+            });
+            showDialog(progressDialog);
         }
     }
 
