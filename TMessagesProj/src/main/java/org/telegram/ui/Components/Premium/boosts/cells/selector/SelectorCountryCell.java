@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -81,7 +82,10 @@ public class SelectorCountryCell extends BaseCell {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         // String flag = LocaleController.getLanguageFlag(country.iso2);
 
-        final CharSequence flag = Emoji.replaceWithRestrictedEmoji(LocaleController.getLanguageFlag(country.iso2),
+        final boolean anonymousNumbers = AnonymousNumbers.isCountry(country.iso2);
+        final CharSequence flag = anonymousNumbers
+            ? AnonymousNumbers.flagText(country.iso2, AnonymousNumbers.FALLBACK_FLAG, paint.getFontMetricsInt())
+            : Emoji.replaceWithRestrictedEmoji(LocaleController.getLanguageFlag(country.iso2),
             paint.getFontMetricsInt(), AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, setCountryRunnable);
 
         if (flag != null) {
@@ -92,7 +96,7 @@ public class SelectorCountryCell extends BaseCell {
             sb.setSpan(new SpaceDrawable(34), 0, 1, 0);
         }
 
-        String countryName = LocaleController.getCountryName(country.iso2);
+        String countryName = anonymousNumbers ? AnonymousNumbers.name(country.default_name) : LocaleController.getCountryName(country.iso2);
         if (TextUtils.isEmpty(countryName)) {
             countryName = country.default_name;
         }

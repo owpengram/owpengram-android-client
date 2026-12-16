@@ -47,6 +47,7 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.EmptyTextProgressView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.owpengram.AnonymousNumbers;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -394,7 +395,8 @@ public class CountrySelectActivity extends BaseFragment {
                 ArrayList<Country> arr = countries.get(sortedCountries.get(section));
                 Country c = arr.get(position);
                 TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
-                settingsCell.setTextAndValue(Emoji.replaceEmoji(getCountryNameWithFlag(c), settingsCell.getTextView().getPaint().getFontMetricsInt(), false), needPhoneCode ? "+" + c.code : null, false);
+                Paint.FontMetricsInt fm = settingsCell.getTextView().getPaint().getFontMetricsInt();
+                settingsCell.setTextAndValue(Emoji.replaceEmoji(getCountryNameWithFlag(c, fm), fm, false), needPhoneCode ? "+" + c.code : null, false);
             }
         }
 
@@ -537,7 +539,8 @@ public class CountrySelectActivity extends BaseFragment {
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             Country c = searchResult.get(position);
             TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
-            settingsCell.setTextAndValue(Emoji.replaceEmoji(getCountryNameWithFlag(c), settingsCell.getTextView().getPaint().getFontMetricsInt(), false), needPhoneCode ? "+" + c.code : null, false);
+            Paint.FontMetricsInt fm = settingsCell.getTextView().getPaint().getFontMetricsInt();
+            settingsCell.setTextAndValue(Emoji.replaceEmoji(getCountryNameWithFlag(c, fm), fm, false), needPhoneCode ? "+" + c.code : null, false);
         }
 
         @Override
@@ -569,9 +572,10 @@ public class CountrySelectActivity extends BaseFragment {
         return view;
     }
 
-    private static CharSequence getCountryNameWithFlag(Country c) {
+    private static CharSequence getCountryNameWithFlag(Country c, Paint.FontMetricsInt fm) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        String flag = LocaleController.getLanguageFlag(c.shortname);
+        String flagStr = LocaleController.getLanguageFlag(c.shortname);
+        CharSequence flag = flagStr == null ? null : AnonymousNumbers.flagText(c.shortname, flagStr, fm);
         if (flag != null) {
             sb.append(flag).append(" ");
             sb.setSpan(new ReplacementSpan() {

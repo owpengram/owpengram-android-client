@@ -28,6 +28,7 @@ import androidx.annotation.NonNull;
 
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.owpengram.AnonymousNumbers;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -185,6 +186,13 @@ public class PhoneFormat {
 
     @NonNull
     public String format(String orig) {
+        if (orig != null && orig.startsWith("+0")) {
+            // OwpenGram +0 anonymous numbers: no calling-code rule for 0.
+            String anonymous = AnonymousNumbers.format(strip(orig));
+            if (anonymous != null) {
+                return anonymous;
+            }
+        }
         if (!initialzed) {
             return orig;
         }

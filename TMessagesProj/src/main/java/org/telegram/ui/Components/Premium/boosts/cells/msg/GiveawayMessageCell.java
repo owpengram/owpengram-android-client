@@ -42,6 +42,7 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
@@ -362,7 +363,7 @@ public class GiveawayMessageCell {
         if (giveaway.countries_iso2.size() > 0) {
             List<CharSequence> countriesWithFlags = new ArrayList<>();
             for (String iso2 : giveaway.countries_iso2) {
-                String countryName = (new Locale("", iso2)).getDisplayCountry(Locale.getDefault());
+                String countryName = AnonymousNumbers.isCountry(iso2) ? AnonymousNumbers.DEFAULT_NAME : (new Locale("", iso2)).getDisplayCountry(Locale.getDefault());
                 String flag = LocaleController.getLanguageFlag(iso2);
                 SpannableStringBuilder builder = new SpannableStringBuilder();
                 if (flag != null) {

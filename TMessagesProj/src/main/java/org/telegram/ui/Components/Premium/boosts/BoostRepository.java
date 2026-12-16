@@ -25,6 +25,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -532,10 +533,15 @@ public class BoostRepository {
                 for (int i = 0; i < help_countriesList.countries.size(); i++) {
                     TLRPC.TL_help_country country = help_countriesList.countries.get(i);
                     final boolean isFragment = country.iso2.equalsIgnoreCase("FT");
+                    final boolean isAnonymousNumbers = AnonymousNumbers.isCountry(country.iso2);
+                    if (isAnonymousNumbers) {
+                        // OwpenGram +0: the server's default_name, not a localized name.
+                        country.name = country.default_name = AnonymousNumbers.name(country.default_name);
+                    }
                     if (country.name != null) {
                         country.default_name = country.name;
                     }
-                    if (country.hidden && !isFragment) {
+                    if (country.hidden && !isFragment && !isAnonymousNumbers) {
                         continue;
                     }
                     if (isFragment) {
@@ -587,7 +593,7 @@ public class BoostRepository {
                     if (country.hidden) {
                         continue;
                     }
-                    if (country.iso2.equalsIgnoreCase("FT")) {
+                    if (country.iso2.equalsIgnoreCase("FT") || AnonymousNumbers.isCountry(country.iso2)) {
                         continue;
                     }
                     String letter = country.default_name.substring(0, 1).toUpperCase();

@@ -18,6 +18,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -39,6 +40,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.GroupCreateUserCell;
@@ -254,6 +256,9 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
             imageReceiver.setImageBitmap(GroupCreateUserCell.makePremiumUsersDrawable(getContext(), true));
         } else if (object instanceof String && "miniapps".equals((String) object)) {
             imageReceiver.setImageBitmap(GroupCreateUserCell.makeMiniAppsDrawable(getContext(), true));
+        } else if (AnonymousNumbers.isCountry(countryIso2)) {
+            // OwpenGram +0: our flag image instead of a text flag avatar.
+            imageReceiver.setImageBitmap(new InsetDrawable(AnonymousNumbers.flagDrawable(), dp(3)));
         } else {
             imageReceiver.setImage(imageLocation, "50_50", avatarDrawable, 0, null, imageParent, 1);
         }

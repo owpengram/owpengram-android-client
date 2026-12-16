@@ -73,6 +73,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -1205,7 +1206,7 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
         SpannableStringBuilder sb = new SpannableStringBuilder();
         String flag = LocaleController.getLanguageFlag(country.shortname);
         if (flag != null) {
-            sb.append(flag);
+            sb.append(AnonymousNumbers.flagText(country.shortname, flag, countryFlag.getPaint().getFontMetricsInt()));
         }
         setCountryButtonText(Emoji.replaceEmoji(sb, countryFlag.getPaint().getFontMetricsInt(), false));
         countryCodeForHint = code;

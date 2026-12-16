@@ -39,6 +39,7 @@ import androidx.annotation.StringRes;
 import org.telegram.utils.localization.Localization;
 import org.telegram.localization.LocalizationUtils;
 import org.telegram.messenger.time.FastDateFormat;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.owpengram.OwpengramServers;
 import org.telegram.tgnet.Vector;
 import org.telegram.ui.Components.TypefaceSpan;
@@ -792,6 +793,10 @@ public class LocaleController {
             return "\uD83D\uDEF0";
         } else if (countryCode.equals("XV")){
             return "\uD83C\uDF0D";
+        } else if (AnonymousNumbers.ISO2.equals(countryCode)) {
+            // OwpenGram +0: callers that can draw images show our flag via
+            // AnonymousNumbers.flagText; elsewhere a white flag, not "X O".
+            return AnonymousNumbers.FALLBACK_FLAG;
         }
 
         int base = 0x1F1A5;
@@ -4657,9 +4662,11 @@ public class LocaleController {
     public static CharSequence getCountryWithFlag(String code, int textSizeDp, int fragmentResId) {
         final SpannableStringBuilder sb = new SpannableStringBuilder();
         final String flag = LocaleController.getLanguageFlag(code);
+        final TextPaint paint = new TextPaint();
+        paint.setTextSize(dp(textSizeDp));
 
         if (!TextUtils.isEmpty(flag)) {
-            sb.append(flag).append(" ");
+            sb.append(AnonymousNumbers.flagText(code, flag, paint.getFontMetricsInt())).append(" ");
         }
 
         String countryName = getCountryName(code, fragmentResId);
@@ -4669,8 +4676,6 @@ public class LocaleController {
             sb.append(code);
         }
 
-        final TextPaint paint = new TextPaint();
-        paint.setTextSize(dp(textSizeDp));
         return Emoji.replaceEmoji(sb, paint.getFontMetricsInt(), true);
     }
 
@@ -4681,6 +4686,9 @@ public class LocaleController {
     public static String getCountryName(String code, int fragmentResId) {
         if (code != null && code.equalsIgnoreCase("ft")) {
             return LocaleController.getString(fragmentResId);
+        }
+        if (AnonymousNumbers.isCountry(code)) {
+            return AnonymousNumbers.DEFAULT_NAME;
         }
         try {
             return new Locale("", code).getDisplayCountry(LocaleController.getInstance().getCurrentLocale());

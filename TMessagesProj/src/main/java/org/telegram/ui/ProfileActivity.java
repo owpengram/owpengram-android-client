@@ -169,6 +169,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLObject;
@@ -770,6 +771,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private long reportReactionFromDialogId = 0;
 
     private boolean isFragmentPhoneNumber;
+    // OwpenGram +0 anonymous number: not dialable, but not a Fragment collectible either.
+    private boolean isAnonymousPhoneNumber;
 
     private boolean showAddToContacts;
     private String vcardPhone;
@@ -8150,7 +8153,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         });
                     }
                 }
-                if (!isFragmentPhoneNumber) {
+                if (!isFragmentPhoneNumber && !isAnonymousPhoneNumber) {
                     o.add(R.drawable.msg_calls_regular, getString(R.string.Call), () -> {
                         try {
                             Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:+" + user.phone));
@@ -14372,6 +14375,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
+                        isAnonymousPhoneNumber = !isFragmentPhoneNumber && AnonymousNumbers.isPhone(phoneNumber);
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);

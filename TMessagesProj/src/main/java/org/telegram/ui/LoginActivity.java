@@ -148,6 +148,7 @@ import org.telegram.messenger.SRPHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.owpengram.AnonymousNumbers;
 import org.telegram.owpengram.EmailSignupPhone;
 import org.telegram.owpengram.OwpengramServers;
 import org.telegram.tgnet.ConnectionsManager;
@@ -2933,6 +2934,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                                     }
                                     countryWithCode.code = countryCode.country_code;
                                     countryWithCode.shortname = c.iso2;
+                                    if (AnonymousNumbers.isCountry(c.iso2)) {
+                                        // OwpenGram +0: always the server's default_name, never a localized lookup.
+                                        countryWithCode.name = countryWithCode.defaultName = AnonymousNumbers.name(c.default_name);
+                                    }
 
                                     countriesArray.add(countryWithCode);
                                     List<CountrySelectActivity.Country> countryList = codesMap.get(countryCode.country_code);
@@ -3065,7 +3070,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         private String countryCodeForHint;
         private void setCountryHint(String code, CountrySelectActivity.Country country) {
             SpannableStringBuilder sb = new SpannableStringBuilder();
-            String flag = LocaleController.getLanguageFlag(country.shortname);
+            String flagStr = LocaleController.getLanguageFlag(country.shortname);
+            CharSequence flag = flagStr == null ? null : AnonymousNumbers.flagText(country.shortname, flagStr, countryButton.getCurrentView().getPaint().getFontMetricsInt());
             if (flag != null) {
                 sb.append(flag).append(" ");
                 sb.setSpan(new ReplacementSpan() {
