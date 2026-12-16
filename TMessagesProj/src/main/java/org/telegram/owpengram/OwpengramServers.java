@@ -223,6 +223,39 @@ public class OwpengramServers {
         }
     }
 
+    // --- Email signup answer cache ---
+    //
+    // ServerSelectFragment asks a self-hosted server for help.getAppConfig
+    // `email_signup_enabled` before it opens the login screen. The last answer is
+    // kept per endpoint (host:port), so joining a known server opens the right
+    // login screen at once while a fresh answer is fetched in the background.
+
+    private static final String KEY_EMAIL_SIGNUP = "email_signup_";
+
+    private static String emailSignupKey(OwpengramServer server) {
+        if (server == null || TextUtils.isEmpty(server.host)) {
+            return null;
+        }
+        return KEY_EMAIL_SIGNUP + server.host.toLowerCase(Locale.US) + ":" + server.port;
+    }
+
+    /** The server's last email_signup_enabled answer, or null if it never answered. */
+    public static Boolean getCachedEmailSignup(OwpengramServer server) {
+        String key = emailSignupKey(server);
+        if (key == null) {
+            return null;
+        }
+        SharedPreferences prefs = getPrefs();
+        return prefs.contains(key) ? prefs.getBoolean(key, false) : null;
+    }
+
+    public static void setCachedEmailSignup(OwpengramServer server, boolean enabled) {
+        String key = emailSignupKey(server);
+        if (key != null) {
+            getPrefs().edit().putBoolean(key, enabled).apply();
+        }
+    }
+
     // --- Account - server binding ---
 
     public static String getServerIdForAccount(int accountNum) {

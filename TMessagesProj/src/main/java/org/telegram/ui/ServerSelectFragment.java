@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.owpengram.OwpengramServer;
 import org.telegram.owpengram.OwpengramServers;
 import org.telegram.tgnet.ConnectionsManager;
@@ -48,9 +49,10 @@ import java.util.concurrent.Executors;
  * Server selection (mirrors the desktop client's Intro server-select step):
  *   - list of servers as cards (logo, name, endpoint, live online status, Join button)
  *   - tap a row to open its details, tap Join to connect
- *   - Join performs an online check, then shows a blocking "Connecting" dialog,
- *     applies the server, waits for the MTProto connection, and only then proceeds
- *     to the login screen. On timeout the user may retry or go back.
+ *   - Join shows a blocking spinner from the tap until the login screen is in:
+ *     online check, apply the server, wait for the MTProto connection, ask a
+ *     self-hosted server whether it signs up by email, open the login screen.
+ *     On a connection timeout the user may continue anyway or go back.
  */
 public class ServerSelectFragment extends BaseFragment {
 
@@ -73,6 +75,9 @@ public class ServerSelectFragment extends BaseFragment {
     private static final int PING_CHECKING = -2;
 
     private static final int CONNECT_TIMEOUT_MS = 20000;
+    // How long Join waits for an unknown self-hosted server's help.getAppConfig
+    // (email signup or phone) before it opens the phone login screen.
+    private static final int APP_CONFIG_TIMEOUT_MS = 8000;
 
     // When >= 0, this is the account slot to log into (add-account flow).
     // When -1, use currentAccount (first-launch flow).
@@ -156,7 +161,7 @@ public class ServerSelectFragment extends BaseFragment {
     @Override
     public void onFragmentDestroy() {
         destroyed = true;
-        if (connectPoll != null) uiHandler.removeCallbacks(connectPoll);
+        endJoin();
         pingPool.shutdownNow();
         OwpengramServers.removeCustomServersChangedListener(customServersChangedListener);
         super.onFragmentDestroy();
@@ -255,8 +260,31 @@ public class ServerSelectFragment extends BaseFragment {
 
     // --- Join / connect flow (desktop parity) ---
 
+    // One "connecting" spinner covers the whole Join flow: online check,
+    // connection, the email-signup question, and building the login screen.
+    // Before, it was shown only while waiting for the connection and dismissed
+    // before help.getAppConfig, so for the 2-3 s that request took (a fresh
+    // auth key handshake comes first) the picker sat there with nothing on it.
+    private AlertDialog joinProgress;
+    private boolean joining;
+
+    private void showJoinProgress() {
+        if (joinProgress != null && joinProgress.isShowing()) return;
+        if (getParentActivity() == null) return;
+        joinProgress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        joinProgress.setCanCancel(false);
+        showDialog(joinProgress);
+    }
+
+    private void endJoin() {
+        joining = false;
+        if (connectPoll != null) uiHandler.removeCallbacks(connectPoll);
+        dismissDialog(joinProgress);
+        joinProgress = null;
+    }
+
     private void joinServer(OwpengramServer server) {
-        if (server == null) return;
+        if (server == null || joining) return;
         // The premium account-count limit applies only to Telegram accounts
         // (custom servers are limited solely by the total free slots). Enforce it
         // here once the chosen server's type is known, like the desktop client.
@@ -269,6 +297,10 @@ public class ServerSelectFragment extends BaseFragment {
                     LimitReachedBottomSheet.TYPE_ACCOUNTS, currentAccount, null));
             return;
         }
+        if (getParentActivity() == null) return;
+        joining = true;
+        // Spinner from the tap on: the online check alone can take up to 3 s.
+        showJoinProgress();
         // Online check first, exactly like desktop CheckServerOnline before joining.
         pingPool.submit(() -> {
             int ms = pingTcp(server.host, server.port);
@@ -279,10 +311,16 @@ public class ServerSelectFragment extends BaseFragment {
                 if (ms >= 0) {
                     proceedJoin(server);
                 } else {
+                    endJoin();
                     AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
                     b.setTitle("Server unreachable");
                     b.setMessage("Couldn't reach " + server.name + " (" + server.host + ":" + server.port + "). Try to connect anyway?");
-                    b.setPositiveButton("Connect", (d, w) -> proceedJoin(server));
+                    b.setPositiveButton("Connect", (d, w) -> {
+                        if (joining || destroyed) return;
+                        joining = true;
+                        showJoinProgress();
+                        proceedJoin(server);
+                    });
                     b.setNegativeButton("Cancel", null);
                     showDialog(b.create());
                 }
@@ -291,21 +329,21 @@ public class ServerSelectFragment extends BaseFragment {
     }
 
     private void proceedJoin(OwpengramServer server) {
-        if (getParentActivity() == null) return;
+        if (getParentActivity() == null) {
+            endJoin();
+            return;
+        }
         final int targetAccount = (loginAccount >= 0) ? loginAccount : currentAccount;
 
         OwpengramServers.setServerForAccount(server.id, targetAccount);
         OwpengramServers.applyServerToAccount(server, targetAccount); // resetKeys=true
         ConnectionsManager.getInstance(targetAccount).resumeNetworkMaybe();
 
-        AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
-        progress.setCanCancel(false);
-        showDialog(progress);
-
-        waitForConnection(targetAccount, server, progress);
+        showJoinProgress();
+        waitForConnection(targetAccount, server);
     }
 
-    private void waitForConnection(int account, OwpengramServer server, AlertDialog progress) {
+    private void waitForConnection(int account, OwpengramServer server) {
         final long start = SystemClock.elapsedRealtime();
         connectPoll = new Runnable() {
             @Override
@@ -313,10 +351,9 @@ public class ServerSelectFragment extends BaseFragment {
                 if (destroyed) return;
                 int state = ConnectionsManager.native_getConnectionState(account);
                 if (state == ConnectionsManager.ConnectionStateConnected) {
-                    dismissDialog(progress);
-                    checkEmailSignupAndGoToLogin(account, server);
+                    resolveEmailSignupAndGoToLogin(account, server);
                 } else if (SystemClock.elapsedRealtime() - start > CONNECT_TIMEOUT_MS) {
-                    dismissDialog(progress);
+                    endJoin();
                     showConnectFailed(server);
                 } else {
                     uiHandler.postDelayed(this, 200);
@@ -326,31 +363,71 @@ public class ServerSelectFragment extends BaseFragment {
         uiHandler.postDelayed(connectPoll, 200);
     }
 
+    // Decides whether LoginActivity opens on the email screen instead of the
+    // phone screen, without leaving the user on a screen with no spinner:
+    //   - official Telegram never advertises email_signup_enabled: no request,
+    //     straight to the phone screen;
+    //   - a server that answered before: its cached answer opens the login
+    //     screen at once, a fresh answer is fetched in the background for the
+    //     next time;
+    //   - an unknown server: the spinner stays until it answers, at most
+    //     APP_CONFIG_TIMEOUT_MS, then the phone screen.
+    private void resolveEmailSignupAndGoToLogin(int account, OwpengramServer server) {
+        if (server.isTelegram) {
+            goToLogin(server, false);
+            return;
+        }
+        Boolean cached = OwpengramServers.getCachedEmailSignup(server);
+        if (cached != null) {
+            fetchEmailSignup(account, server, null);
+            goToLogin(server, cached);
+            return;
+        }
+        fetchEmailSignup(account, server, enabled -> goToLogin(server, enabled));
+    }
+
     // A raw, one-off help.getAppConfig — MessagesController.loadAppConfig()'s
     // cache fetcher doesn't set the unauthenticated-request flags this needs
     // pre-login. This is the only place in the login flow that knows both the
     // account and the server before LoginActivity's view is built, so it's
     // the natural place to resolve "should the phone screen become an email
     // screen" instead of guessing inside LoginActivity itself.
-    private void checkEmailSignupAndGoToLogin(int account, OwpengramServer server) {
+    //
+    // Every answer is cached per server, also one that arrives after the
+    // timeout. done (if not null) runs once on the UI thread: with the answer,
+    // or with false on an error or after APP_CONFIG_TIMEOUT_MS.
+    private void fetchEmailSignup(int account, OwpengramServer server, Utilities.Callback<Boolean> done) {
+        final boolean[] finished = {false};
+        final Runnable timeout = done == null ? null : () -> {
+            if (finished[0]) return;
+            finished[0] = true;
+            done.run(false);
+        };
         TLRPC.TL_help_getAppConfig req = new TLRPC.TL_help_getAppConfig();
         req.hash = 0;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            boolean emailSignupEnabled = false;
+            Boolean enabled = null;
             if (response instanceof TLRPC.TL_help_appConfig) {
+                enabled = false;
                 TLRPC.JSONValue config = ((TLRPC.TL_help_appConfig) response).config;
                 if (config instanceof TLRPC.TL_jsonObject) {
                     for (TLRPC.TL_jsonObjectValue entry : ((TLRPC.TL_jsonObject) config).value) {
                         if ("email_signup_enabled".equals(entry.key) && entry.value instanceof TLRPC.TL_jsonBool) {
-                            emailSignupEnabled = ((TLRPC.TL_jsonBool) entry.value).value;
+                            enabled = ((TLRPC.TL_jsonBool) entry.value).value;
                             break;
                         }
                     }
                 }
+                OwpengramServers.setCachedEmailSignup(server, enabled);
             }
-            if (destroyed) return;
-            goToLogin(server, emailSignupEnabled);
+            if (done == null || finished[0]) return;
+            finished[0] = true;
+            uiHandler.removeCallbacks(timeout);
+            done.run(enabled != null && enabled);
         }), ConnectionsManager.RequestFlagWithoutLogin | ConnectionsManager.RequestFlagEnableUnauthorized | ConnectionsManager.RequestFlagFailOnServerErrors);
+        if (timeout != null) {
+            uiHandler.postDelayed(timeout, APP_CONFIG_TIMEOUT_MS);
+        }
     }
 
     private void dismissDialog(AlertDialog dialog) {
@@ -365,7 +442,10 @@ public class ServerSelectFragment extends BaseFragment {
         AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
         b.setTitle("Connection failed");
         b.setMessage("Couldn't establish a connection to " + server.name + ". You can continue to the login screen and keep trying, or go back.");
-        b.setPositiveButton("Continue", (d, w) -> goToLogin(server, false));
+        b.setPositiveButton("Continue", (d, w) -> {
+            Boolean cached = server.isTelegram ? null : OwpengramServers.getCachedEmailSignup(server);
+            goToLogin(server, cached != null && cached);
+        });
         b.setNegativeButton("Back", null);
         showDialog(b.create());
     }
@@ -379,7 +459,10 @@ public class ServerSelectFragment extends BaseFragment {
                 ? new LoginActivity(loginAccount)
                 : new LoginActivity();
         login.setEmailSignupEnabled(emailSignupEnabled);
+        // The spinner stays up while presentFragment builds LoginActivity's view
+        // and goes away once the login screen is on its way in.
         presentFragment(login, true);
+        endJoin();
     }
 
     // --- Adapter ---
