@@ -509,10 +509,6 @@ public class MessagesController extends BaseController implements NotificationCe
     // official Telegram network, and not other forks). Mirrors the desktop
     // OwpengramAccountHost gate on appConfig().get<bool>("owpengram").
     public boolean owpengramServer;
-    // OwpenGram: the email an email-signup account signed up with (app config
-    // owpengram_account_email). Such an account's phone is a random display
-    // number, so the account's own screens show this email instead.
-    public String owpengramAccountEmail = "";
     // OwpenGram: the map tiles of this account's server (app config owpengram_map_tile_url, a {z}/{x}/{y} URL
     // template) and their attribution (owpengram_map_attribution). Empty: the public OSM tiles (OSMMapsProvider).
     public String owpengramMapTileUrl = "";
@@ -599,13 +595,11 @@ public class MessagesController extends BaseController implements NotificationCe
     public boolean emailSignupEnabled;
 
     /**
-     * OwpenGram: how the account's own phone is shown -- its signup email on
-     * an email-signup account (see owpengramAccountEmail), else the number.
+     * OwpenGram: how the account's own phone is shown -- always the formatted
+     * number (a +0 anonymous number included). The login email the server may
+     * advertise (owpengram_login_email) never replaces it.
      */
     public String formatOwnPhone(TLRPC.User user) {
-        if (user != null && UserObject.isUserSelf(user) && !TextUtils.isEmpty(owpengramAccountEmail)) {
-            return owpengramAccountEmail;
-        }
         return user == null || TextUtils.isEmpty(user.phone) ? "" : PhoneFormat.getInstance().format("+" + user.phone);
     }
 
@@ -1668,7 +1662,10 @@ public class MessagesController extends BaseController implements NotificationCe
         ratingDecay = mainPreferences.getInt("ratingDecay", 2419200);
         linkPrefix = mainPreferences.getString("linkPrefix", "t.me");
         owpengramServer = mainPreferences.getBoolean("owpengramServer", false);
-        owpengramAccountEmail = mainPreferences.getString("owpengramAccountEmail", "");
+        if (mainPreferences.contains("owpengramAccountEmail")) {
+            // Stale since the server stopped sending owpengram_account_email.
+            mainPreferences.edit().remove("owpengramAccountEmail").apply();
+        }
         owpengramMapTileUrl = mainPreferences.getString("owpengramMapTileUrl", "");
         owpengramMapAttribution = mainPreferences.getString("owpengramMapAttribution", "");
         loadUnreadOnlyFilters();
@@ -2607,7 +2604,6 @@ public class MessagesController extends BaseController implements NotificationCe
         int transcribeAudioTrialWeeklyNumber = 0;
         int transcribeAudioTrialCooldownUntil = 0;
         boolean sawOwpengram = false;
-        boolean sawAccountEmail = false;
         boolean sawMapTileUrl = false;
         boolean sawMapAttribution = false;
 
@@ -2625,19 +2621,6 @@ public class MessagesController extends BaseController implements NotificationCe
                         owpengramServer = val;
                         editor.putBoolean("owpengramServer", owpengramServer);
                         changed = true;
-                    }
-                    break;
-                }
-                case "owpengram_account_email": {
-                    if (value.value instanceof TLRPC.TL_jsonString) {
-                        sawAccountEmail = true;
-                        String email = ((TLRPC.TL_jsonString) value.value).value;
-                        if (email == null) email = "";
-                        if (!email.equals(owpengramAccountEmail)) {
-                            owpengramAccountEmail = email;
-                            editor.putString("owpengramAccountEmail", owpengramAccountEmail);
-                            changed = true;
-                        }
                     }
                     break;
                 }
@@ -3082,12 +3065,6 @@ public class MessagesController extends BaseController implements NotificationCe
         if (!sawMapAttribution && !TextUtils.isEmpty(owpengramMapAttribution)) {
             owpengramMapAttribution = "";
             editor.remove("owpengramMapAttribution");
-            changed = true;
-        }
-
-        if (!sawAccountEmail && !TextUtils.isEmpty(owpengramAccountEmail)) {
-            owpengramAccountEmail = "";
-            editor.remove("owpengramAccountEmail");
             changed = true;
         }
 
@@ -3651,7 +3628,6 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private void resetAppConfig() {
         emailSignupEnabled = false;
-        owpengramAccountEmail = "";
         ignoreRestrictionReasons = new HashSet<String>();
         mainPreferences.edit()
             .remove("ignoreRestrictionReasons")
