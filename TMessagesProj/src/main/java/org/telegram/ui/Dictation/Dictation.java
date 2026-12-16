@@ -44,8 +44,8 @@ public final class Dictation {
     }
 
     /** [DICT-HOLD] the server's model list, asked for when it isn't known yet ({@link DictationAsr#addListener} hears it) */
-    public static void refreshModels() {
-        if (!DictationModels.hasModels()) DictationModels.refresh();
+    public static void refreshModels(int account) {
+        if (!DictationModels.hasModels(account)) DictationModels.refresh(account); // OwpenGram: the chat's account's server's
     }
 
     /** Shown whenever the server has speech models (even with auto-download off and no models downloaded yet: swiping to

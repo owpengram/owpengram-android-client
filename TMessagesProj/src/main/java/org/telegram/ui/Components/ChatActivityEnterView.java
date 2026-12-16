@@ -10976,7 +10976,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (dictVoiceForbidden && !dictModelsListening) { // the server's model list may come later: asked again then
             dictModelsListening = true;
             org.telegram.ui.Dictation.DictationAsr.addListener(dictModelsChanged);
-            org.telegram.ui.Dictation.Dictation.refreshModels();
+            org.telegram.ui.Dictation.Dictation.refreshModels(currentAccount); // OwpenGram: this chat's account's server's list
         }
 
         audioVideoButtonContainer.setAlpha(audioVideoButtonContainerForbidden ? 0.5f : 1.0f);

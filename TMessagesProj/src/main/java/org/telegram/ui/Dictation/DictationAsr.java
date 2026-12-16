@@ -135,23 +135,30 @@ public final class DictationAsr {
     private static volatile Model[] modelArray = new Model[0];
     private static volatile String[] languageArray = new String[0];
     private static boolean modelsBuilt;
+    private static volatile String builtScope; // OwpenGram: the server whose list the models are built from
+
+    /** OwpenGram: the models are of the selected account's server's list: another account's server, built again. */
+    private static boolean modelsStale() {
+        return !modelsBuilt || !DictationModels.currentScope().equals(builtScope);
+    }
 
     /** The models, in the server's order (downloaded ones it no longer lists after them). */
     public static Model[] models() {
-        if (!modelsBuilt) rebuildModels();
+        if (modelsStale()) rebuildModels();
         return modelArray;
     }
 
     /** The settings' language rows: each model's languages the ones before it don't have (English and the like
      *  belong to the first model with them). */
     public static String[] languages() {
-        if (!modelsBuilt) rebuildModels();
+        if (modelsStale()) rebuildModels();
         return languageArray;
     }
 
     /** The server's list (or the downloaded files) changed: the models again, the ones there kept (loaded, downloading). */
     static synchronized void rebuildModels() {
         modelsBuilt = true;
+        final String scope = builtScope = DictationModels.currentScope(); // OwpenGram
         final Model[] old = modelArray;
         final ArrayList<Model> out = new ArrayList<>();
         final ArrayList<String[]> local = new ArrayList<>(); // downloaded files' codes, by their names
@@ -162,7 +169,7 @@ public final class DictationAsr {
                 if (n.endsWith(".tzf")) local.add(codesOfName(n.substring(0, n.length() - 4)));
             }
         }
-        final ArrayList<TLRPC.TL_transcriptionModel> list = DictationModels.cachedList();
+        final ArrayList<TLRPC.TL_transcriptionModel> list = DictationModels.cachedList(scope);
         if (list != null) {
             for (TLRPC.TL_transcriptionModel e : list) {
                 if (!DictationModels.isModel(e)) continue;
@@ -390,7 +397,8 @@ public final class DictationAsr {
     /** The server has speech models: without them none of the speech features (dictation, the voice recording's live
      *  transcript, call captions, local transcription, the speech settings) is shown. */
     public static boolean isSupported() {
-        return isAllowed(org.telegram.messenger.UserConfig.selectedAccount) && DictationModels.hasModels();
+        // OwpenGram: the selected account's server's models
+        return isAllowed(org.telegram.messenger.UserConfig.selectedAccount) && DictationModels.hasModels(org.telegram.messenger.UserConfig.selectedAccount);
     }
 
     /** The speech_to_text app config lets {@code account}'s user have the speech features ("premium" / "enabled"). */
@@ -417,7 +425,7 @@ public final class DictationAsr {
 
     /** On-device transcription of voice messages. */
     public static boolean isLocalTranscriptionAvailable(int account) {
-        return isAllowed(account) && DictationModels.hasModels();
+        return isAllowed(account) && DictationModels.hasModels(account); // OwpenGram: its server's models
     }
 
     /** Premium picks (default off: the server transcribes); without Premium it's always on the device (Cloud-based is
@@ -500,7 +508,7 @@ public final class DictationAsr {
         return best;
     }
 
-    private static File dir() {
+    static File dir() { // OwpenGram: DictationModels looks at the installed models too
         return new File(ApplicationLoader.applicationContext.getFilesDir(), "tinyasr");
     }
 

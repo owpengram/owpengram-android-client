@@ -113,7 +113,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
         listView.setSections();
         listView.setSectionsDrawBackground(true);
         DictationAsr.addListener(onModelsChanged);
-        DictationModels.refresh(); // newer models since the last check
+        DictationModels.refresh(currentAccount); // newer models since the last check (OwpenGram: this account's server's)
         highlightLanguageRow();
         highlightTargetItem();
         return fragmentView;
