@@ -34,13 +34,14 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        // OwpenGram: the picker shows only OwpenGram logos (Default, Dark, Aqua on the Default,
-        // Vintage and Aqua aliases). Premium, Turbo and Nox are Telegram's art, kept hidden; their
-        // aliases stay in the manifest (a launcher entry must survive an update) but now show
-        // OwpenGram's default icon.
+        // OwpenGram: the picker shows only OwpenGram logos, Default and Dark (black, white chevron)
+        // on the Default and Vintage aliases. Aqua, Premium, Turbo and Nox are hidden; their aliases
+        // stay in both manifests (a launcher entry must survive an update) but show OwpenGram's
+        // default icon. The standalone build replaces the aliases in
+        // config/release/AndroidManifest_standalone.xml: keep it in step.
         DEFAULT("DefaultIcon", R.drawable.owpg_icon_bg_light, R.mipmap.ic_launcher_foreground, R.string.AppIconDefault),
         VINTAGE("VintageIcon", R.drawable.owpg_icon_bg_dark, R.mipmap.owpg_icon_dark_foreground, R.string.ThemeDark),
-        AQUA("AquaIcon", R.drawable.owpg_icon_bg_aqua, R.mipmap.ic_launcher_foreground, R.string.AppIconAqua),
+        AQUA("AquaIcon", R.drawable.owpg_icon_bg_light, R.mipmap.ic_launcher_foreground, R.string.AppIconAqua, false, true),
         PREMIUM("PremiumIcon", R.drawable.owpg_icon_bg_light, R.mipmap.ic_launcher_foreground, R.string.AppIconPremium, true, true),
         TURBO("TurboIcon", R.drawable.owpg_icon_bg_light, R.mipmap.ic_launcher_foreground, R.string.AppIconTurbo, true, true),
         NOX("NoxIcon", R.drawable.owpg_icon_bg_light, R.mipmap.ic_launcher_foreground, R.string.AppIconNox, true, true);
