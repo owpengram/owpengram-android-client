@@ -820,7 +820,7 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
 
         LinkSpanDrawable.LinksTextView infoTextView = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
         infoTextView.setText(AndroidUtilities.replaceSingleTag(getString(R.string.ChannelAffiliateProgramJoinButtonInfo), () -> {
-            Browser.openUrl(context, getString(R.string.ChannelAffiliateProgramJoinButtonInfoLink));
+            Browser.openUrl(context, org.telegram.owpengram.OwpengramServers.termsUrl(getString(R.string.ChannelAffiliateProgramJoinButtonInfoLink)));
         }));
         infoTextView.setGravity(Gravity.CENTER);
         infoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);

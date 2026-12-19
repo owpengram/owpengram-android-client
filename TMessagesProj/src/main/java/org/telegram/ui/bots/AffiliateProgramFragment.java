@@ -254,7 +254,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
         AndroidUtilities.cancelRunOnUIThread(updateTimerRunnable);
         updateTimerRunnable.run();
         buttonSubtext.setText(AndroidUtilities.replaceSingleTag(getString(new_program || program.end_date != 0 ? R.string.AffiliateProgramStartInfo : R.string.AffiliateProgramUpdateInfo), () -> {
-            Browser.openUrl(getContext(), getString(new_program || program.end_date != 0 ? R.string.AffiliateProgramUpdateInfoLink : R.string.AffiliateProgramStartInfoLink));
+            Browser.openUrl(getContext(), org.telegram.owpengram.OwpengramServers.termsUrl(getString(new_program || program.end_date != 0 ? R.string.AffiliateProgramUpdateInfoLink : R.string.AffiliateProgramStartInfoLink)));
         }));
         updateEnabled();
         if (adapter != null) {
