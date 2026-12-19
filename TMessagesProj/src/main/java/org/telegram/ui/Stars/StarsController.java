@@ -1473,6 +1473,42 @@ public class StarsController {
             .show();
     }
 
+    // OwpenGram: the server answers STARS_PAID_ONLY (instead of BALANCE_TOO_LOW) when the whole
+    // balance covers the price but bots and channels take only bought Stars, and those are short.
+    // A retry cannot help: never retry, say why and open the buy-Stars options.
+    public static boolean isStarsPaidOnly(TLRPC.TL_error error) {
+        return error != null && "STARS_PAID_ONLY".equalsIgnoreCase(error.text);
+    }
+
+    // OwpenGram: see isStarsPaidOnly.
+    public void showStarsPaidOnly() {
+        invalidateBalance();
+        final BaseFragment fragment = LaunchActivity.getLastFragment();
+        final Context context = owpengramUiContext();
+        if (context == null) {
+            return;
+        }
+        final Theme.ResourcesProvider resourcesProvider = fragment != null ? fragment.getResourceProvider() : null;
+        if (!MessagesController.getInstance(currentAccount).starsPurchaseAvailable()) {
+            new AlertDialog.Builder(context, resourcesProvider)
+                .setMessage(getString(R.string.StarsPaidOnlyText))
+                .setPositiveButton(getString(R.string.OK), null)
+                .show();
+            return;
+        }
+        new StarsIntroActivity.StarsOptionsSheet(context, resourcesProvider).show();
+        BulletinFactory.of(Bulletin.BulletinWindow.make(context), resourcesProvider)
+            .createSimpleBulletin(R.raw.stars_topup, getString(R.string.StarsPaidOnlyText))
+            .show();
+    }
+
+    // OwpenGram: payAfterConfirmed only has the application context, which cannot show a dialog
+    // (BadTokenException); sheets opened from there need the activity.
+    private Context owpengramUiContext() {
+        final Context context = getContext(LaunchActivity.getLastFragment());
+        return context == null || context == ApplicationLoader.applicationContext ? null : context;
+    }
+
     public void payAfterConfirmed(MessageObject messageObject, TLRPC.InputInvoice inputInvoice, TLRPC.TL_payments_paymentFormStars form, Utilities.Callback<Boolean> whenDone) {
         if (form == null) {
             return;
@@ -1568,7 +1604,8 @@ public class StarsController {
                     return;
                 }
                 final boolean[] purchased = new boolean[] { false };
-                StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_BOT, bot, () -> {
+                final Context sheetContext = owpengramUiContext(); // OwpenGram: not the application context
+                StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(sheetContext != null ? sheetContext : context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_BOT, bot, () -> {
                     purchased[0] = true;
                     payAfterConfirmed(messageObject, inputInvoice, form, success -> {
                         if (whenDone != null) {
@@ -1581,7 +1618,14 @@ public class StarsController {
                         whenDone.run(false);
                     }
                 });
+                sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                 sheet.show();
+            } else if (isStarsPaidOnly(err2)) {
+                // OwpenGram: bought Stars are short; retrying cannot help
+                if (whenDone != null) {
+                    whenDone.run(false);
+                }
+                showStarsPaidOnly();
             } else if (err2 != null && "FORM_EXPIRED".equals(err2.text)) {
                 TLRPC.TL_payments_getPaymentForm req = new TLRPC.TL_payments_getPaymentForm();
                 final JSONObject themeParams = BotWebViewSheet.makeThemeParams(resourcesProvider);
@@ -1684,7 +1728,8 @@ public class StarsController {
                     return;
                 }
                 final boolean[] purchased = new boolean[] { false };
-                StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_SUBSCRIPTION_BUY, chatInvite.title, () -> {
+                final Context sheetContext = owpengramUiContext(); // OwpenGram: not the application context
+                StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(sheetContext != null ? sheetContext : context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_SUBSCRIPTION_BUY, chatInvite.title, () -> {
                     purchased[0] = true;
                     payAfterConfirmed(hash, chatInvite, (did, success) -> {
                         if (whenDone != null) {
@@ -1697,7 +1742,14 @@ public class StarsController {
                         whenDone.run(0L, false);
                     }
                 });
+                sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                 sheet.show();
+            } else if (isStarsPaidOnly(err2)) {
+                // OwpenGram: bought Stars are short; retrying cannot help
+                if (whenDone != null) {
+                    whenDone.run(0L, false);
+                }
+                showStarsPaidOnly();
             } else {
                 if (whenDone != null) {
                     whenDone.run(0L, false);
@@ -2124,7 +2176,9 @@ public class StarsController {
                         if (context == null) context = ApplicationLoader.applicationContext;
                         new StarsIntroActivity.StarsNeededSheet(context, chatActivity.getResourceProvider(), totalStars, StarsIntroActivity.StarsNeededSheet.TYPE_REACTIONS, name, () -> {
                             sendPaidReaction(messageObject, chatActivity, totalStars, true, true, peer);
-                        }, 0).show();
+                        }, 0).owpengramAfterRefusal().show(); // OwpenGram: no retry until a top-up raised the balance
+                    } else if (isStarsPaidOnly(error)) {
+                        showStarsPaidOnly(); // OwpenGram: bought Stars are short; retrying cannot help
                     }
 
                     invalidateTransactions(false);
@@ -2564,7 +2618,14 @@ public class StarsController {
                                 whenDone.run(false, null);
                             }
                         });
+                        sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                         sheet.show();
+                    } else if (isStarsPaidOnly(err2)) {
+                        // OwpenGram: bought Stars are short; retrying cannot help
+                        if (whenDone != null) {
+                            whenDone.run(false, null);
+                        }
+                        showStarsPaidOnly();
                     } else if (err2 != null && "STARGIFT_USAGE_LIMITED".equals(err2.text)) {
                         if (whenDone != null) {
                             whenDone.run(false, "STARGIFT_USAGE_LIMITED");
@@ -2728,7 +2789,14 @@ public class StarsController {
                                 whenDone.run(false, null);
                             }
                         });
+                        sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                         sheet.show();
+                    } else if (isStarsPaidOnly(err2)) {
+                        // OwpenGram: bought Stars are short; retrying cannot help
+                        if (whenDone != null) {
+                            whenDone.run(false, null);
+                        }
+                        showStarsPaidOnly();
                     } else if (err2 != null && "STARGIFT_USAGE_LIMITED".equals(err2.text)) {
                         if (whenDone != null) {
                             whenDone.run(false, "STARGIFT_USAGE_LIMITED");
@@ -2966,7 +3034,14 @@ public class StarsController {
                             whenDone.run(false, null);
                         }
                     });
+                    sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                     sheet.show();
+                } else if (isStarsPaidOnly(err2)) {
+                    // OwpenGram: bought Stars are short; retrying cannot help
+                    if (whenDone != null) {
+                        whenDone.run(false, null);
+                    }
+                    showStarsPaidOnly();
                 } else if (err2 != null && "STARGIFT_USAGE_LIMITED".equals(err2.text)) {
                     if (whenDone != null) {
                         whenDone.run(false, "STARGIFT_USAGE_LIMITED");

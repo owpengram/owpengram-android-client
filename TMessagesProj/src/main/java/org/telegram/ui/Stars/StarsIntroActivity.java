@@ -2910,6 +2910,19 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         private Runnable whenPurchased;
         private final TLRPC.InputPeer purposePeer;
         private final boolean canBuy;
+        // OwpenGram: set when the sheet answers a server refusal (BALANCE_TOO_LOW). The cached
+        // balance may then cover the price while the server said no; stock show() ran whenPurchased
+        // at once, the caller retried, was refused again and looped (1042 attempts in 3 min on prod).
+        private boolean owpengramAfterRefusal;
+        // OwpenGram: lowest balance seen since show(). whenPurchased runs only once a real top-up
+        // raised the balance above it, never on a refresh that just confirms the old amount.
+        private long owpengramBalanceFloor = Long.MAX_VALUE;
+
+        // OwpenGram: mark the sheet as the answer to a server refusal (see owpengramAfterRefusal).
+        public StarsNeededSheet owpengramAfterRefusal() {
+            owpengramAfterRefusal = true;
+            return this;
+        }
 
         @Override
         public void didReceivedNotification(int id, int account, Object... args) {
@@ -2918,11 +2931,14 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
                     adapter.update(true);
                 }
                 long balance = StarsController.getInstance(currentAccount).getBalance().amount;
-                headerView.titleView.setText(formatPluralStringComma("StarsNeededTitle", (int) (starsNeeded - balance)));
+                headerView.titleView.setText(formatPluralStringComma("StarsNeededTitle", (int) Math.max(1, starsNeeded - balance))); // OwpenGram: never 0 or negative
                 if (actionBar != null) {
                     actionBar.setTitle(getTitle());
                 }
-                if (balance >= starsNeeded) {
+                // OwpenGram: retry only after the balance rose (a top-up), see owpengramBalanceFloor
+                final boolean owpengramRaised = balance > owpengramBalanceFloor;
+                owpengramBalanceFloor = Math.min(owpengramBalanceFloor, balance);
+                if (balance >= starsNeeded && owpengramRaised) {
                     if (whenPurchased != null) {
                         whenPurchased.run();
                         whenPurchased = null;
@@ -2945,12 +2961,19 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
             long balance = StarsController.getInstance(currentAccount).getBalance().amount;
             if (balance >= starsNeeded) {
-                if (whenPurchased != null) {
-                    whenPurchased.run();
-                    whenPurchased = null;
+                if (owpengramAfterRefusal) {
+                    // OwpenGram: the server just refused this amount, so the cached balance is
+                    // stale; never retry on it. Refresh it and offer the top-up instead.
+                    StarsController.getInstance(currentAccount).invalidateBalance();
+                } else {
+                    if (whenPurchased != null) {
+                        whenPurchased.run();
+                        whenPurchased = null;
+                    }
+                    return;
                 }
-                return;
             }
+            owpengramBalanceFloor = balance; // OwpenGram
             BaseFragment lastFragment = LaunchActivity.getLastFragment();
             if (lastFragment instanceof ChatActivity) {
                 ChatActivity chatActivity = (ChatActivity) lastFragment;
@@ -3026,7 +3049,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             headerView = new HeaderView(context, currentAccount, resourcesProvider);
 
             long balance = StarsController.getInstance(currentAccount).getBalance().amount;
-            headerView.titleView.setText(formatPluralString("StarsNeededTitle", (int) Math.max(0, starsNeeded - balance)));
+            headerView.titleView.setText(formatPluralString("StarsNeededTitle", (int) Math.max(1, starsNeeded - balance))); // OwpenGram: at least 1 (was 0)
             String stringRes;
             if (type == TYPE_SUBSCRIPTION_BUY) {
                 stringRes = "StarsNeededTextBuySubscription";

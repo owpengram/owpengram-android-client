@@ -5267,7 +5267,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                             } else if (err2 != null && "BALANCE_TOO_LOW".equalsIgnoreCase(err2.text)) {
                                 new StarsIntroActivity.StarsNeededSheet(getContext(), resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_REMOVE_GIFT_DESCRIPTION, null, () -> {
                                     showDeleteDescriptionAlert(text);
-                                }, 0).show();
+                                }, 0).owpengramAfterRefusal().show(); // OwpenGram: no retry until a top-up raised the balance
                             } else if (err2 != null) {
                                 getBulletinFactory().showForError(err2);
                             }
@@ -7203,6 +7203,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                         sheet.setOnDismissListener(d -> {
                             button.setLoading(false);
                         });
+                        sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                         sheet.show();
                     });
                 } else {
@@ -8590,6 +8591,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                                 sheet.setOnDismissListener(d -> {
                                     button.setLoading(false);
                                 });
+                                sheet.owpengramAfterRefusal(); // OwpenGram: no retry until a top-up raised the balance
                                 sheet.show();
                             });
                         } else {

@@ -8468,6 +8468,7 @@
     <string name="StarsConfirmSubscriptionTOS">By subscribing you agree to the **Terms of Service**.</string>
     <string name="StarsNeededTitle_one">%d Star Needed</string>
     <string name="StarsNeededTitle_other">%d Stars Needed</string>
+    <string name="StarsPaidOnlyText">Bots and channels accept only bought Stars. Buy Stars to pay.</string>
     <string name="TonNeededTitle">%s TON Needed</string>
     <string name="StarsNeededText">Buy **Stars** and use them on **%s** and other miniapps.</string>
     <string name="StarsNeededBizText">Buy **Stars** and use them on **%s** and businesses.</string>

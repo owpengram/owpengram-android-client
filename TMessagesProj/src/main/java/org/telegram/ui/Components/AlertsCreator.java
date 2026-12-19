@@ -357,6 +357,8 @@ public class AlertsCreator {
                     }, dialogId).show();
                 }, true);
             }
+        } else if (StarsController.isStarsPaidOnly(error)) {
+            StarsController.getInstance(currentAccount).showStarsPaidOnly(); // OwpenGram: bought Stars are short, no retry
         } else if (error.text.equals("JOIN_GUARD_TIMEOUT")) {
             showSimpleAlert(fragment, LocaleController.getString(R.string.GuardBotTimeoutTitle), LocaleController.getString(R.string.GuardBotTimeout));
         } else if (request instanceof TLRPC.TL_messages_sendMessage && error.text.contains("PRIVACY_PREMIUM_REQUIRED")) {

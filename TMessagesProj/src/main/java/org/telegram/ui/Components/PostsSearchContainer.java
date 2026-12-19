@@ -344,7 +344,7 @@ public class PostsSearchContainer extends FrameLayout {
                     final Theme.ResourcesProvider resourcesProvider = PhotoViewer.getInstance().isVisible() || lastFragment != null && lastFragment.hasShownSheet() ? new DarkThemeResourceProvider() : (lastFragment != null ? lastFragment.getResourceProvider() : null);
                     new StarsIntroActivity.StarsNeededSheet(activity, resourcesProvider, paying, StarsIntroActivity.StarsNeededSheet.TYPE_SEARCH, "", () -> {
                         load(true);
-                    }, 0).show();
+                    }, 0).owpengramAfterRefusal().show(); // OwpenGram: no retry until a top-up raised the balance
                 }, true);
             }
         }), ConnectionsManager.RequestFlagDoNotWaitFloodWait);
