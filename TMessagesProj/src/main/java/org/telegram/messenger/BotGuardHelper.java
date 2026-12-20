@@ -66,6 +66,20 @@ public class BotGuardHelper extends BaseController {
     public void closeGuardBotWebApp(long dialogId, long queryId, TLRPC.JoinChatBotResult result) {
         final long guardBotId = queryIdToBotId.get(queryId, 0);
 
+        // OwpenGram: a webView result is not a decision but the next page of the guard bot's Mini App:
+        // load it in the open sheet and keep it open (as Telegram iOS does), no toast.
+        if (result instanceof TLRPC.TL_joinChatBotResultWebView) {
+            if (BotWebViewSheet.activeSheets != null) {
+                for (BotWebViewSheet sheet : BotWebViewSheet.activeSheets) {
+                    if (sheet.isGuardBotTab(dialogId, queryId)) {
+                        sheet.loadGuardBotUrl(((TLRPC.TL_joinChatBotResultWebView) result).url);
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+
         getNotificationCenter().postNotificationName(NotificationCenter.guardBotDecisionResult, new GuardBotDecisionResultNotification(dialogId, guardBotId, queryId, result));
         if (BotWebViewSheet.activeSheets != null) {
             for (BotWebViewSheet sheet : BotWebViewSheet.activeSheets) {

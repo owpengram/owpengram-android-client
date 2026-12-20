@@ -2220,6 +2220,15 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             }
                                             // Rewrite host -> t.me so the shared t.me path parser handles /+hash, /username, etc.
                                             data = Uri.parse("https://t.me" + (TextUtils.isEmpty(data.getPath()) ? "/" : data.getPath()) + (TextUtils.isEmpty(data.getQuery()) ? "" : "?" + data.getQuery()));
+                                            // Managed bot creation links (/newbot/<manager>/<username>?name=)
+                                            // are handled only by LinkManager, which ran above on the server's
+                                            // own host and accepts t.me hosts only: hand it the rewritten link.
+                                            final List<String> owpgSegments = data.getPathSegments();
+                                            if (owpgSegments != null && !owpgSegments.isEmpty() && "newbot".equalsIgnoreCase(owpgSegments.get(0))) {
+                                                if (new LinkManager(this, intentAccount[0], progress, openedTelegram).handle(data)) {
+                                                    return true;
+                                                }
+                                            }
                                         } else {
                                             // t.me links require a Telegram-official account.
                                             if (!routeTelegramLinkToTelegramAccount(intent, intentAccount, progress)) {
@@ -5390,7 +5399,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         TLRPC.TL_chatInviteJoinResultWebView resultWebView = (TLRPC.TL_chatInviteJoinResultWebView) response;
                         AndroidUtilities.runOnUIThread(() -> {
                             MessagesController.getInstance(currentAccount).putUsers(resultWebView.users, false);
-                            BotGuardHelper.getInstance(currentAccount).openGuardBotWebApp(resultWebView.bot_id,
+                            // OwpenGram: the chat is unknown here (only the invite hash is), so the dialog is 0, the
+                            // "any chat" the guard sheet matches the decision by (isGuardBotTab), not the bot's id:
+                            // with the bot's id the sheet never matched the decision for the chat and stayed open.
+                            BotGuardHelper.getInstance(currentAccount).openGuardBotWebApp(0,
                                     resultWebView.bot_id, resultWebView.query_id);
                         });
 
@@ -8297,27 +8309,42 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             final BotGuardHelper.GuardBotDecisionResultNotification decision =
                     (BotGuardHelper.GuardBotDecisionResultNotification) args[0];
 
-            final BaseFragment fragment = getLastFragment();
-            final BulletinFactory factory;
-            if (fragment instanceof ChatActivity) {
-                factory = BulletinFactory.of(fragment);
-            } else {
-                factory = BulletinFactory.global();
+            final BaseFragment lastFragment = getLastFragment();
+            // OwpenGram: once the guard bot approves, open the chat it let us into (as Telegram Desktop does),
+            // unless it is already on screen; the toast then shows there.
+            BaseFragment openedChat = null;
+            if (decision.result instanceof TLRPC.TL_joinChatBotResultApproved
+                    && decision.dialogId < 0
+                    && MessagesController.getInstance(currentAccount).getChat(-decision.dialogId) != null
+                    && !(lastFragment instanceof ChatActivity && ((ChatActivity) lastFragment).getDialogId() == decision.dialogId)) {
+                openedChat = ChatActivity.of(decision.dialogId);
+                presentFragment(openedChat);
             }
+            final BaseFragment fragment = openedChat != null ? openedChat : lastFragment;
 
             final String chatName = DialogObject.getShortName(currentAccount, decision.dialogId);
-            final Bulletin bulletin;
-            if (decision.result instanceof TLRPC.TL_joinChatBotResultApproved) {
-                bulletin = factory.createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestApproved, chatName)));
-            } else if (decision.result instanceof TLRPC.TL_joinChatBotResultDeclined) {
-                bulletin = factory.createSimpleBulletin(R.raw.e_hand_2, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestDeclined, chatName)));
-            } else if (decision.result instanceof TLRPC.TL_joinChatBotResultQueued) {
-                bulletin = factory.createSimpleBulletinWithIconSize(R.raw.timer_toast, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestQueued, chatName)), 24);
-            } else {
-                bulletin = null;
-            }
             AndroidUtilities.runOnUIThread(() -> {
-                if (!finished && isResumed) {
+                if (finished || !isResumed) {
+                    return;
+                }
+                final BulletinFactory factory;
+                if (fragment instanceof ChatActivity) {
+                    factory = BulletinFactory.of(fragment);
+                } else {
+                    factory = BulletinFactory.global();
+                }
+                final Bulletin bulletin;
+                if (decision.result instanceof TLRPC.TL_joinChatBotResultApproved) {
+                    bulletin = factory.createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestApproved, chatName)));
+                } else if (decision.result instanceof TLRPC.TL_joinChatBotResultDeclined) {
+                    bulletin = factory.createSimpleBulletin(R.raw.e_hand_2, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestDeclined, chatName)));
+                } else if (decision.result instanceof TLRPC.TL_joinChatBotResultQueued) {
+                    bulletin = factory.createSimpleBulletinWithIconSize(R.raw.timer_toast, AndroidUtilities.replaceTags(formatString(R.string.GuardBotJoinRequestQueued, chatName)), 24);
+                } else {
+                    // A webView result never gets here (BotGuardHelper loads it in the open sheet); an unknown one has no toast.
+                    bulletin = null;
+                }
+                if (bulletin != null) {
                     bulletin.show();
                 }
             }, 400);

@@ -1031,6 +1031,13 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         return false;
     }
 
+    // OwpenGram: a guard bot's decision can be another page (joinChatBotResultWebView): it opens in the same sheet.
+    public void loadGuardBotUrl(String url) {
+        if (webViewContainer != null && url != null) {
+            webViewContainer.loadUrl(currentAccount, url, false);
+        }
+    }
+
     private void relayout() {
         updateFullscreenLayout();
     }
