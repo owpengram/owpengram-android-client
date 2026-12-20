@@ -478,6 +478,27 @@ public class MediaDataController extends BaseController {
         loadPremiumPromo(false);
     }
 
+    // OwpenGram: when the Premium page last fetched a fresh promo (self-hosted servers only).
+    private long premiumPromoOpenRefetchTime;
+
+    /**
+     * OwpenGram: the Premium page of a self-hosted server fetches the promo from the server when opened, at most
+     * once a minute. Its period options (the Stars prices) are set by the server's admin, and a promo cached before
+     * they existed (or changed) would otherwise stay for a whole day: no prices, a plain Subscribe button.
+     * Official Telegram accounts keep the stock daily cache.
+     */
+    public void reloadPremiumPromoOnPremiumPage() {
+        if (isLoadingPremiumPromo || org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        if (Math.abs(now - premiumPromoOpenRefetchTime) < 60_000) {
+            return;
+        }
+        premiumPromoOpenRefetchTime = now;
+        loadPremiumPromo(false);
+    }
+
     public Integer getPremiumHintAnnualDiscount(boolean checkTransaction) {
         if (checkTransaction && (!BillingController.getInstance().isReady() || BillingController.getInstance().getLastPremiumTransaction() == null) || premiumPromo == null) {
             return null;

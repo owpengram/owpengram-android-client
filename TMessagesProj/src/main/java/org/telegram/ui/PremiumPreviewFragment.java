@@ -1503,6 +1503,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.billingProductDetailsUpdated);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.premiumPromoUpdated);
+        // OwpenGram: a self-hosted server's current Stars prices, not a promo cached before they were set
+        getMediaDataController().reloadPremiumPromoOnPremiumPage();
 
         if (getMediaDataController().getPremiumPromo() != null) {
             for (TLRPC.Document document : getMediaDataController().getPremiumPromo().videos) {
