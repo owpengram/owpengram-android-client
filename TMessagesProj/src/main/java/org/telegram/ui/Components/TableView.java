@@ -263,9 +263,14 @@ public class TableView extends TableLayout implements Theme.Colorable {
                 TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(did);
                 emoji_status = user != null ? user.emoji_status : null;
                 isPremium = user != null && user.premium;
+                // OwpenGram: a verified (official) peer shows only its verification check: no premium star, no emoji status
+                if (user != null && user.verified) {
+                    emoji_status = null;
+                    isPremium = false;
+                }
             } else {
                 TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
-                emoji_status = chat != null ? chat.emoji_status : null;
+                emoji_status = chat != null && !chat.verified ? chat.emoji_status : null; // OwpenGram: verified shows only the check
                 isPremium = false;
             }
             final long emojiStatusDocumentId2 = DialogObject.getEmojiStatusDocumentId(emoji_status);

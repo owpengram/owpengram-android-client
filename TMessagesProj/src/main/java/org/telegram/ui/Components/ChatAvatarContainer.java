@@ -954,6 +954,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+        if (verified && !scam && !fake && !spam) {
+            // OwpenGram: a verified (official) peer shows only its verification check: no premium star, no emoji status
+            premium = false;
+            emojiStatus = null;
+        }
         if (value != null) {
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
