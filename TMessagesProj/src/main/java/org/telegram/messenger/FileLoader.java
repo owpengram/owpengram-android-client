@@ -1437,7 +1437,37 @@ public class FileLoader extends BaseController {
                 return new File(path);
             }
         }
+        if (attach instanceof TLRPC.FileLocation) {
+            File scoped = getScopedFileLocationFile(dir, (TLRPC.FileLocation) attach, ext);
+            if (scoped != null) {
+                return scoped;
+            }
+        }
         return new File(dir, getAttachFileName(attach, ext));
+    }
+
+    /**
+     * OwpenGram: on a self-hosted server every FileLocation download (avatars first of all) is
+     * stored under the server-scoped name (scopedFileLocationName), so the plain
+     * "volume_local.jpg" path never exists there. Callers that only check the disk -- e.g. the
+     * message notifications' sender/chat avatar -- found nothing and showed no avatar. Returns the
+     * scoped file, or the plain one when only that exists (an older file); null when the account
+     * is on Telegram (no scope), so the original path is used unchanged.
+     */
+    private File getScopedFileLocationFile(File dir, TLRPC.FileLocation location, String ext) {
+        String plainName = getAttachFileName(location, ext);
+        String scopedName = scopedFileLocationName(location, ext, currentAccount);
+        if (TextUtils.isEmpty(scopedName) || scopedName.equals(plainName)) {
+            return null;
+        }
+        File scoped = new File(dir, scopedName);
+        if (!scoped.exists()) {
+            File plain = new File(dir, plainName);
+            if (plain.exists()) {
+                return plain;
+            }
+        }
+        return scoped;
     }
 
     public FilePathDatabase getFileDatabase() {

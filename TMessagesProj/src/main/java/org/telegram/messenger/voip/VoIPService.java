@@ -5464,7 +5464,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (userOrChat instanceof TLRPC.User) {
 				TLRPC.User user = (TLRPC.User) userOrChat;
 				if (user.photo != null && user.photo.photo_small != null) {
-					BitmapDrawable img = ImageLoader.getInstance().getImageFromMemory(user.photo.photo_small, null, "50_50");
+					BitmapDrawable img = ImageLoader.getInstance().getImageFromMemory(user.photo.photo_small, null, "50_50", currentAccount);
 					if (img != null) {
 						bitmap = img.getBitmap().copy(Bitmap.Config.ARGB_8888, true);
 					} else {
@@ -5480,7 +5480,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			} else {
 				TLRPC.Chat chat = (TLRPC.Chat) userOrChat;
 				if (chat != null && chat.photo != null && chat.photo.photo_small != null) {
-					BitmapDrawable img = ImageLoader.getInstance().getImageFromMemory(chat.photo.photo_small, null, "50_50");
+					BitmapDrawable img = ImageLoader.getInstance().getImageFromMemory(chat.photo.photo_small, null, "50_50", currentAccount);
 					if (img != null) {
 						bitmap = img.getBitmap().copy(Bitmap.Config.ARGB_8888, true);
 					} else {

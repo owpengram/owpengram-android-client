@@ -2919,6 +2919,15 @@ public class ImageLoader {
     }
 
     public BitmapDrawable getImageFromMemory(TLObject fileLocation, String httpUrl, String filter) {
+        return getImageFromMemory(fileLocation, httpUrl, filter, -1);
+    }
+
+    /**
+     * OwpenGram: currentAccount >= 0 builds a FileLocation key the same way ImageLocation.getKey
+     * does (with the server scope suffix), so a cached avatar of an account on a self-hosted server
+     * is found, and never another server's avatar with a colliding volume_id/local_id.
+     */
+    public BitmapDrawable getImageFromMemory(TLObject fileLocation, String httpUrl, String filter, int currentAccount) {
         if (fileLocation == null && httpUrl == null) {
             return null;
         }
@@ -2929,6 +2938,16 @@ public class ImageLoader {
             if (fileLocation instanceof TLRPC.FileLocation) {
                 TLRPC.FileLocation location = (TLRPC.FileLocation) fileLocation;
                 key = location.volume_id + "_" + location.local_id;
+                if (currentAccount >= 0) {
+                    try {
+                        String scope = org.telegram.owpengram.OwpengramServers.serverScopeKeyForAccount(currentAccount);
+                        if (!scope.isEmpty()) {
+                            key += "_s" + Integer.toHexString(scope.hashCode());
+                        }
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                }
             } else if (fileLocation instanceof TLRPC.Document) {
                 TLRPC.Document location = (TLRPC.Document) fileLocation;
                 key = location.dc_id + "_" + location.id;
