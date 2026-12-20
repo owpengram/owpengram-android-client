@@ -1167,26 +1167,33 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         PremiumPreviewFragment.sentPremiumButtonClick();
 
-        if (BuildVars.useInvoiceBilling()) {
+        if (useInvoiceBilling(account)) {
             final Activity activity = fragment != null ? fragment.getParentActivity() : LaunchActivity.instance;
             if (activity instanceof LaunchActivity) {
                 final LaunchActivity launchActivity = (LaunchActivity) activity;
-                if (selectedTier == null || selectedTier.subscriptionOption == null || selectedTier.subscriptionOption.bot_url == null) {
+                // OwpenGram: an empty bot_url (the Stars options of a self-hosted server) means "the Premium bot", as
+                // on Desktop; the bot / invoice links go to the account's own link host, a t.me link would ask for
+                // a Telegram account instead.
+                final String linkHost = org.telegram.owpengram.OwpengramServers.linkHostForAccount(account);
+                if (selectedTier == null || selectedTier.subscriptionOption == null || TextUtils.isEmpty(selectedTier.subscriptionOption.bot_url)) {
                     final MessagesController messagesController = MessagesController.getInstance(account);
                     if (!TextUtils.isEmpty(messagesController.config.premiumBotUsername.get())) {
                         launchActivity.setNavigateToPremiumBot(true);
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + messagesController.config.premiumBotUsername.get() + "?start=" + source)), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + linkHost + "/" + messagesController.config.premiumBotUsername.get() + "?start=" + source)), (Browser.Progress) null);
                     } else if (!TextUtils.isEmpty(messagesController.config.premiumInvoiceSlug.get())) {
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$" + messagesController.config.premiumInvoiceSlug.get())), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + linkHost + "/$" + messagesController.config.premiumInvoiceSlug.get())), (Browser.Progress) null);
                     }
                 } else {
-                    final Uri uri = Uri.parse(selectedTier.subscriptionOption.bot_url);
-                    if (uri.getHost().equals("t.me")) {
-                        if (!uri.getPath().startsWith("/$") && !uri.getPath().startsWith("/invoice/")) {
+                    final String botUrl = org.telegram.owpengram.OwpengramServers.accountLinkUrl(account, selectedTier.subscriptionOption.bot_url);
+                    final Uri uri = Uri.parse(botUrl);
+                    final String host = uri.getHost();
+                    final String path = uri.getPath() == null ? "" : uri.getPath();
+                    if (host != null && (host.equals("t.me") || host.equalsIgnoreCase(linkHost))) {
+                        if (!path.startsWith("/$") && !path.startsWith("/invoice/")) {
                             launchActivity.setNavigateToPremiumBot(true);
                         }
                     }
-                    Browser.openUrl(launchActivity, tier.subscriptionOption.bot_url);
+                    Browser.openUrl(launchActivity, botUrl);
                 }
             }
             return;
@@ -1300,6 +1307,25 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         }));
     }
 
+    /**
+     * OwpenGram: a premium period price from help.premiumPromo. A self-hosted server sells Premium for Stars (currency
+     * XTR, as tdesktop shows it): "1,000 Stars" instead of BillingController's "XTR 1,000".
+     */
+    public static String formatInvoicePrice(long amount, String currency) {
+        if ("XTR".equalsIgnoreCase(currency)) {
+            return LocaleController.formatPluralStringComma("Stars", (int) amount);
+        }
+        return BillingController.getInstance().formatCurrency(amount, currency);
+    }
+
+    /**
+     * OwpenGram: whether Premium is bought through the server's invoices (the Premium bot / bot_url links) rather than
+     * Google Play: always on a self-hosted server, whatever the build.
+     */
+    public static boolean useInvoiceBilling(int account) {
+        return BuildVars.useInvoiceBilling() || !org.telegram.owpengram.OwpengramServers.accountUsesTelegram(account);
+    }
+
     public static String getPremiumButtonText(int currentAccount, SubscriptionTier tier) {
         if (BuildVars.IS_BILLING_UNAVAILABLE) {
             return getString(R.string.SubscribeToPremiumNotAvailable);
@@ -1307,7 +1333,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         int stringResId = R.string.SubscribeToPremium;
         if (tier == null) {
-            if (BuildVars.useInvoiceBilling()) {
+            if (useInvoiceBilling(currentAccount)) {
                 TLRPC.TL_help_premiumPromo premiumPromo = MediaDataController.getInstance(currentAccount).getPremiumPromo();
                 if (premiumPromo != null) {
                     TLRPC.TL_premiumSubscriptionOption selectedOption = null;
@@ -1327,13 +1353,13 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     final String price;
                     if (selectedOption.months == 12) {
                         if (MessagesController.getInstance(currentAccount).config.showAnnualPerMonth.get()) {
-                            price = BillingController.getInstance().formatCurrency(selectedOption.amount / 12, selectedOption.currency);
+                            price = formatInvoicePrice(selectedOption.amount / 12, selectedOption.currency);
                         } else {
                             stringResId = R.string.SubscribeToPremiumPerYear;
-                            price = BillingController.getInstance().formatCurrency(selectedOption.amount, selectedOption.currency);
+                            price = formatInvoicePrice(selectedOption.amount, selectedOption.currency);
                         }
                     } else {
-                        price = BillingController.getInstance().formatCurrency(selectedOption.amount, selectedOption.currency);
+                        price = formatInvoicePrice(selectedOption.amount, selectedOption.currency);
                     }
 
                     return LocaleController.formatString(stringResId, price);
@@ -1369,7 +1395,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
             return LocaleController.formatString(stringResId, price);
         } else {
-            if (!BuildVars.useInvoiceBilling() && tier.getOfferDetails() == null) {
+            if (!useInvoiceBilling(currentAccount) && tier.getOfferDetails() == null) {
                 return getString(R.string.Loading);
             }
             final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
@@ -2144,7 +2170,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             buttonContainerInternal.setOnClickListener(v -> buyPremium(this));
             return;
         }
-        if (!BuildVars.useInvoiceBilling() && (!BillingController.getInstance().isReady() || subscriptionTiers.isEmpty() || selectedTierIndex >= subscriptionTiers.size() || subscriptionTiers.get(selectedTierIndex).googlePlayProductDetails == null)) {
+        if (!useInvoiceBilling(currentAccount) && (!BillingController.getInstance().isReady() || subscriptionTiers.isEmpty() || selectedTierIndex >= subscriptionTiers.size() || subscriptionTiers.get(selectedTierIndex).googlePlayProductDetails == null)) {
             premiumButtonView.setButton(getString(R.string.Loading), null, animated);
             buttonContainerInternal.setOnClickListener(v -> {});
             premiumButtonView.setFlickerDisabled(true);
@@ -2164,6 +2190,12 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 }
                 buyPremium(this, tier, "settings", true, updateParams);
             });
+            premiumButtonView.setFlickerDisabled(false);
+        } else if (useInvoiceBilling(currentAccount)) {
+            // OwpenGram: no period options (a server that sells Premium only through its Premium bot): the button
+            // stayed blank and did nothing. Show the plain "Subscribe" text and open the Premium bot, as Desktop does.
+            premiumButtonView.setButton(getPremiumButtonText(currentAccount, null), null, animated);
+            buttonContainerInternal.setOnClickListener(v -> buyPremium(this, "settings"));
             premiumButtonView.setFlickerDisabled(false);
         }
     }
@@ -2457,7 +2489,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         public String getFormattedPricePerYearRegular() {
             if (BuildVars.useInvoiceBilling() || subscriptionOption.store_product == null) {
-                return BillingController.getInstance().formatCurrency(pricePerYearRegular, getCurrency());
+                return formatInvoicePrice(pricePerYearRegular, getCurrency());
             }
 
             return googlePlayProductDetails == null ? "" : BillingController.getInstance().formatCurrency(pricePerYearRegular, getCurrency(), 6);
@@ -2465,7 +2497,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         public String getFormattedPricePerYear() {
             if (BuildVars.useInvoiceBilling() || subscriptionOption.store_product == null) {
-                return BillingController.getInstance().formatCurrency(getPricePerYear(), getCurrency());
+                return formatInvoicePrice(getPricePerYear(), getCurrency());
             }
 
             return googlePlayProductDetails == null ? "" : BillingController.getInstance().formatCurrency(getPricePerYear(), getCurrency(), 6);
@@ -2473,7 +2505,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         public String getFormattedPricePerMonth() {
             if (BuildVars.useInvoiceBilling() || subscriptionOption.store_product == null) {
-                return BillingController.getInstance().formatCurrency(getPricePerMonth(), getCurrency());
+                return formatInvoicePrice(getPricePerMonth(), getCurrency());
             }
 
             return googlePlayProductDetails == null ? "" : BillingController.getInstance().formatCurrency(getPricePerMonth(), getCurrency(), 6);
@@ -2481,7 +2513,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
         public String getFormattedPrice() {
             if (BuildVars.useInvoiceBilling() || subscriptionOption.store_product == null) {
-                return BillingController.getInstance().formatCurrency(getPrice(), getCurrency());
+                return formatInvoicePrice(getPrice(), getCurrency());
             }
 
             return googlePlayProductDetails == null ? "" : BillingController.getInstance().formatCurrency(getPrice(), getCurrency(), 6);

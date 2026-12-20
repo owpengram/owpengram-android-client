@@ -346,6 +346,51 @@ public class OwpengramServers {
     }
 
     /**
+     * The link host of an account's server ("t.me" for Telegram): its me_url_prefix, or the server's own host when
+     * the prefix is still Telegram's. A link on this host opens on that account (LaunchActivity routes it and parses
+     * it as a t.me link); a t.me link would ask for a Telegram account instead.
+     */
+    public static String linkHostForAccount(int accountNum) {
+        OwpengramServer s = getServerForAccount(accountNum);
+        if (s == null || s.isTelegram) {
+            return "t.me";
+        }
+        String prefix = MessagesController.getInstance(accountNum).linkPrefix;
+        if (!TextUtils.isEmpty(prefix)) {
+            final String p = prefix.toLowerCase(Locale.US);
+            if (!p.equals("t.me") && !p.equals("telegram.me") && !p.equals("telegram.dog")) {
+                return prefix;
+            }
+        }
+        return !TextUtils.isEmpty(s.host) ? s.host : "t.me";
+    }
+
+    /**
+     * {@code url} with a t.me / telegram.me host moved to the account's own link host (see linkHostForAccount), so
+     * a bot or invoice link a self-hosted server hands out in Telegram's form opens on that server. Other links and
+     * Telegram accounts are left as they are.
+     */
+    public static String accountLinkUrl(int accountNum, String url) {
+        if (TextUtils.isEmpty(url) || serverIsOfficialTelegram(accountNum) || getServerForAccount(accountNum) == null) {
+            return url;
+        }
+        try {
+            final Uri uri = Uri.parse(url.trim());
+            final String host = uri.getHost();
+            if (host == null) {
+                return url;
+            }
+            final String h = host.toLowerCase(Locale.US);
+            if (!h.equals("t.me") && !h.equals("telegram.me") && !h.equals("telegram.dog")) {
+                return url;
+            }
+            return uri.buildUpon().scheme("https").encodedAuthority(linkHostForAccount(accountNum)).build().toString();
+        } catch (Exception e) {
+            return url;
+        }
+    }
+
+    /**
      * OwpenGram: whether theme pickers, wallpaper galleries and the built-in default background follow stock
      * Telegram (official Telegram account) rather than OwpenGram's grid default (any self-hosted server). An account
      * with no stored server is Telegram when it is signed in (it predates server selection, see accountUsesTelegram);
