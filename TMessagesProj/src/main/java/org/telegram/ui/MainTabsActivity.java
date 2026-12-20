@@ -803,13 +803,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         avatarView.setForUserOrChat(user, avatarDrawable);
         avatarContainer.addView(avatarView, LayoutHelper.createLinear(32, 32, Gravity.CENTER, 1, 1, 1, 1));
 
-        final TextView textView = new TextView(getContext());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        ThemeBind.textColor(textView, Theme.key_dialogTextBlack, getResourceProvider());
-        textView.setText(SettingsActivity.AccountCell.nameWithVerifiedBadge(user)); // OwpenGram: verified badge
-        textView.setMaxLines(2);
-        textView.setEllipsize(TextUtils.TruncateAt.END);
-        btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));
+        // OwpenGram: the name with the account's emoji status (or premium star) and verified badge, drawn through that account
+        final View textView = SettingsActivity.AccountCell.accountNameView(getContext(), account, 16, Theme.key_dialogTextBlack, getResourceProvider());
+        btn.addView(textView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, Gravity.CENTER_VERTICAL, 13, 0, 14, 0));
 
         return btn;
     }

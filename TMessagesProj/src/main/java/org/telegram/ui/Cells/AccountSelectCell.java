@@ -31,6 +31,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
+import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
@@ -42,6 +43,7 @@ public class AccountSelectCell extends FrameLayout {
     private BackupImageView imageView;
     private ImageView checkImageView;
     private AvatarDrawable avatarDrawable;
+    private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatusDrawable;
 
     private int accountNumber;
 
@@ -114,6 +116,17 @@ public class AccountSelectCell extends FrameLayout {
         if (infoTextView == null) {
             ThemeBind.textColor(textView, Theme.key_chats_menuItemText);
         }
+        if (emojiStatusDrawable != null) {
+            emojiStatusDrawable.attach();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (emojiStatusDrawable != null) {
+            emojiStatusDrawable.detach();
+        }
     }
 
     public void setObject(TLObject object) {
@@ -135,8 +148,18 @@ public class AccountSelectCell extends FrameLayout {
         TLRPC.User user = UserConfig.getInstance(accountNumber).getCurrentUser();
         avatarDrawable.setInfo(account, user);
         textView.setText(ContactsController.formatName(user.first_name, user.last_name));
-        // OwpenGram: the verified badge of the dialogs list next to a verified account.
-        textView.setRightDrawable(user != null && user.verified ? org.telegram.ui.SettingsActivity.AccountCell.verifiedBadgeDrawable() : null);
+        // OwpenGram: the account's emoji status (or premium star), fetched and drawn through that account (its document
+        // id belongs to the account's own server), and the verified badge of the dialogs list next to a verified account.
+        if (emojiStatusDrawable == null) {
+            emojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(textView, dp(20), AnimatedEmojiDrawable.CACHE_TYPE_EMOJI_STATUS);
+            if (isAttachedToWindow()) {
+                emojiStatusDrawable.attach();
+            }
+        }
+        emojiStatusDrawable.setCurrentAccount(account);
+        org.telegram.ui.SettingsActivity.AccountCell.bindEmojiStatus(emojiStatusDrawable, user, Theme.getColor(Theme.key_profile_verifiedBackground));
+        textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);
+        textView.setRightDrawable2(user != null && user.verified ? org.telegram.ui.SettingsActivity.AccountCell.verifiedBadgeDrawable() : null);
         imageView.getImageReceiver().setCurrentAccount(account);
         imageView.setForUserOrChat(user, avatarDrawable);
         checkImageView.setVisibility(check && account == UserConfig.selectedAccount ? VISIBLE : INVISIBLE);

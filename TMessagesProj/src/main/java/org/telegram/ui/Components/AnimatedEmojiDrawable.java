@@ -1349,7 +1349,9 @@ public class AnimatedEmojiDrawable extends Drawable {
         }
 
         public boolean set(long documentId, int cacheType, boolean animated) {
-            if (drawables[0] instanceof AnimatedEmojiDrawable && ((AnimatedEmojiDrawable) drawables[0]).getDocumentId() == documentId) {
+            // OwpenGram: also compare the account: the same document id on another account (another server) is another emoji
+            if (drawables[0] instanceof AnimatedEmojiDrawable && ((AnimatedEmojiDrawable) drawables[0]).getDocumentId() == documentId
+                    && ((AnimatedEmojiDrawable) drawables[0]).currentAccount == (account != null ? account : UserConfig.selectedAccount)) {
                 return false;
             }
             if (animated) {

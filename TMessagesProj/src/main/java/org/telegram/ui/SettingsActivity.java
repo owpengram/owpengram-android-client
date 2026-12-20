@@ -1257,15 +1257,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             } else {
                 botDrawable.set((Drawable) null, false);
             }
-            final Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
-            emojiStatusDrawable.setColor(Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));
-            if (emojiStatusId != null) {
-                emojiStatusDrawable.set(emojiStatusId, false);
-            } else if (user != null && user.premium) {
-                emojiStatusDrawable.set(getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate(), false);
-            } else {
-                emojiStatusDrawable.set((Drawable) null, false);
-            }
+            bindEmojiStatus(emojiStatusDrawable, user, Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));
             textView.setLeftDrawable(!botDrawable.isEmpty() ? botDrawable : null);
             textView.setRightDrawable(!emojiStatusDrawable.isEmpty() ? emojiStatusDrawable : null);
         }
@@ -1331,21 +1323,55 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         /**
-         * OwpenGram: an account's name with the verified badge after it when the account is verified, for
-         * account lists drawn as plain text (the long-press account switchers). Same drawable as the dialogs list.
+         * OwpenGram: an account row's emoji status, or the premium star when the account has none (as the Settings
+         * account rows show it). The drawable must be bound to the row's account (setCurrentAccount): the custom
+         * emoji document id belongs to that account's server, the active account (maybe on another server) can't
+         * resolve it.
          */
-        public static CharSequence nameWithVerifiedBadge(TLRPC.User user) {
-            final String name = UserObject.getUserName(user);
-            if (user == null || !user.verified) {
-                return name;
+        public static void bindEmojiStatus(AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable drawable, TLRPC.User user, int color) {
+            final Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
+            if (emojiStatusId != null && emojiStatusId != 0) {
+                drawable.set(emojiStatusId, false);
+            } else if (user != null && user.premium) {
+                drawable.set(ApplicationLoader.applicationContext.getResources().getDrawable(R.drawable.msg_premium_liststar).mutate(), false);
+            } else {
+                drawable.set((Drawable) null, false);
             }
-            final org.telegram.ui.Components.ColoredImageSpan span = new org.telegram.ui.Components.ColoredImageSpan(
-                verifiedBadgeDrawable(), org.telegram.ui.Components.ColoredImageSpan.ALIGN_CENTER);
-            span.recolorDrawable = false;
-            final android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(name);
-            sb.append("\u00A0");
-            sb.append("v", span, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            return sb;
+            // after set(): set() drops the colour filter, so text-coloured statuses would stay black in the switchers
+            drawable.setColor(color);
+        }
+
+        /**
+         * OwpenGram: the name of an account for the long-press account switchers, with the badges of the Settings
+         * account rows: emoji status (or premium star) and the verified badge. Stock showed only the name there, so
+         * no account's emoji status was visible in the switcher at all. The emoji status is fetched and drawn
+         * through that account, not the active one.
+         */
+        public static SimpleTextView accountNameView(Context context, int account, int textSizeDp, int textColorKey, Theme.ResourcesProvider resourcesProvider) {
+            final TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+            final SimpleTextView textView = new SimpleTextView(context);
+            textView.setTextSize(textSizeDp);
+            textView.setEllipsizeByGradient(true);
+            textView.setGravity(Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+            ThemeBind.textColor(textView, textColorKey, resourcesProvider);
+            textView.setText(UserObject.getUserName(user));
+            textView.setRightDrawable2(user != null && user.verified ? verifiedBadgeDrawable() : null);
+            final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatus = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(textView, dp(20), AnimatedEmojiDrawable.CACHE_TYPE_EMOJI_STATUS);
+            emojiStatus.setCurrentAccount(account);
+            textView.addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(@NonNull View v) {
+                    emojiStatus.attach();
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(@NonNull View v) {
+                    emojiStatus.detach();
+                }
+            });
+            bindEmojiStatus(emojiStatus, user, Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));
+            textView.setRightDrawable(!emojiStatus.isEmpty() ? emojiStatus : null);
+            return textView;
         }
 
         @Override
