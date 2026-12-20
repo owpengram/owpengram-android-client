@@ -6,3 +6,6 @@
 # get OR'ed to opaque black and all text becomes fully transparent -> black, textless UI.
 *.attheme -text
 TMessagesProj/src/main/assets/** -text
+
+# Shell scripts run on Linux build machines: always LF.
+*.sh text eol=lf
