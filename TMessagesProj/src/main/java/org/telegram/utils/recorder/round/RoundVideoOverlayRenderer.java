@@ -32,6 +32,9 @@ final class RoundVideoOverlayRenderer {
     private static final long TEMPORAL_RESET_NS = 100_000_000L;
     private static final double TEMPORAL_TIME_CONSTANT_NS = 280_000_000.0;
     private static final int LOGO_FRAME_COUNT = 27;
+    // OwpenGram: upstream burns a "TELEGRAM" text + animated paper-plane logo into the corners of
+    // every composed round video that gets sent. Off: no Telegram branding in our users' media.
+    private static final boolean OWPG_TELEGRAM_WATERMARK = false;
 
     private static final int TEXTURE_BLUR = 0;
     private static final int TEXTURE_BLUR_TEMP = 1;
@@ -303,7 +306,7 @@ final class RoundVideoOverlayRenderer {
         switchGaussianBlurProgram = new GaussianBlurProgram(
                 SWITCH_GAUSSIAN_BLUR_FRAGMENT_SHADER
         );
-        watermarkProgram = compositionEnabled
+        watermarkProgram = compositionEnabled && OWPG_TELEGRAM_WATERMARK
                 ? new Program(TEXTURE_VERTEX_SHADER, WATERMARK_FRAGMENT_SHADER)
                 : null;
 
@@ -319,7 +322,9 @@ final class RoundVideoOverlayRenderer {
             createColorTexture(TEXTURE_BLUR, BLUR_SIZE, BLUR_SIZE, GLES20.GL_LINEAR);
             createColorTexture(TEXTURE_BLUR_TEMP, BLUR_SIZE, BLUR_SIZE, GLES20.GL_LINEAR);
             createMaskTexture();
-            createWatermarkAtlas(vertexData, textureData);
+            if (watermarkProgram != null) {
+                createWatermarkAtlas(vertexData, textureData);
+            }
             createColorTexture(TEXTURE_BLUR_WORK, BLUR_SIZE, BLUR_SIZE, GLES20.GL_LINEAR);
         }
         createColorTexture(
