@@ -100,6 +100,21 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private final Object pagerHeaderTag = new Object(),
             pagerMessageTag = new Object();
 
+    // OwpenGram: each slide shows our own Lottie icon (res/raw/owpg_intro_*.json, from
+    // media/intro-slides) inside its page instead of Telegram's GL intro (Intro.* + EGLThread),
+    // whose TextureView is no longer attached, so the GL code below never runs. Icons by page
+    // position (Page1, 2, 3, 5, 4, 6): logo, Fast, Open, Your Server, Private, All in One.
+    // Timeline: frames 0..48 pop in once when the slide is shown, then 48..end loops.
+    private static final boolean OWPG_LOTTIE_ICONS = true;
+    private static final int OWPG_ICON_IDLE_START = 48;
+    private static final int[] OWPG_ICONS = {
+            R.raw.owpg_intro_0_logo, R.raw.owpg_intro_1_fast, R.raw.owpg_intro_2_open,
+            R.raw.owpg_intro_3_server, R.raw.owpg_intro_4_private, R.raw.owpg_intro_5_all_in_one
+    };
+    private final Object pagerIconTag = new Object();
+    private final Runnable[] owpgIconLoops = new Runnable[OWPG_ICONS.length]; // strong refs: RLottieDrawable keeps a weak one
+    private int owpgPlayingPage = -1;
+
     private final int currentAccount = UserConfig.selectedAccount;
 
     private ViewPager viewPager;
@@ -255,7 +270,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         // OwpenGram hexagon logo shows there with no round background behind it.
         // It fades in as the user swipes to the feature pages (which keep it).
         textureView.setAlpha(0f);
-        frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        if (!OWPG_LOTTIE_ICONS) { // not attached -> no surface -> no EGLThread
+            frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        }
 
         // Big OwpenGram logo shown on the first intro page (page 0). The Telegram GL
         // logo is made transparent (see EGLThread.initGL), so this is the only logo
@@ -263,7 +280,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         introLogoView = new ImageView(context);
         introLogoView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         introLogoView.setImageResource(R.drawable.server_owpengram);
-        frameLayout2.addView(introLogoView, LayoutHelper.createFrame(ICON_HEIGHT_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        if (!OWPG_LOTTIE_ICONS) { // slide 1 has the animated logo in its page
+            frameLayout2.addView(introLogoView, LayoutHelper.createFrame(ICON_HEIGHT_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        }
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override
             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
@@ -584,6 +603,44 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         return null;
     }
 
+    // OwpenGram: the slide icon of a page, shown still at the first idle frame until its page is selected.
+    private RLottieImageView owpgCreateIcon(Context context, int position) {
+        RLottieImageView iconView = new RLottieImageView(context);
+        iconView.setTag(pagerIconTag);
+        RLottieDrawable drawable = new RLottieDrawable(OWPG_ICONS[position], dp(ICON_HEIGHT_DP), dp(ICON_HEIGHT_DP), true, null);
+        // Loop the idle part: just before the end jump back to its start (same picture as the last frame).
+        Runnable loop = () -> drawable.setCurrentFrame(OWPG_ICON_IDLE_START);
+        owpgIconLoops[position] = loop;
+        drawable.setOnFinishCallback(loop, Math.max(OWPG_ICON_IDLE_START + 1, drawable.getFramesCount() - 2));
+        drawable.setCurrentFrame(OWPG_ICON_IDLE_START);
+        iconView.setAnimation(drawable);
+        return iconView;
+    }
+
+    // OwpenGram: play the selected page's icon from the start (pop-in, then the idle loop); others stand still.
+    private void owpgSelectIcon(ViewGroup container, int position, View selectedPage) {
+        if (position == owpgPlayingPage) {
+            return;
+        }
+        owpgPlayingPage = position;
+        for (int i = 0; i < container.getChildCount(); i++) {
+            View page = container.getChildAt(i);
+            RLottieImageView iconView = page.findViewWithTag(pagerIconTag);
+            if (iconView == null || iconView.getAnimatedDrawable() == null) {
+                continue;
+            }
+            RLottieDrawable drawable = iconView.getAnimatedDrawable();
+            if (page == selectedPage) {
+                drawable.setCurrentFrame(0);
+                iconView.playAnimation();
+            } else {
+                iconView.stopAnimation();
+                drawable.setCurrentFrame(OWPG_ICON_IDLE_START);
+                iconView.invalidate();
+            }
+        }
+    }
+
     private class IntroAdapter extends PagerAdapter {
         @Override
         public int getCount() {
@@ -597,12 +654,17 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             headerTextView.setTag(pagerHeaderTag);
             TextView messageTextView = new TextView(container.getContext());
             messageTextView.setTag(pagerMessageTag);
+            final RLottieImageView iconView = OWPG_LOTTIE_ICONS && position < OWPG_ICONS.length ? owpgCreateIcon(container.getContext(), position) : null;
 
             FrameLayout frameLayout = new FrameLayout(container.getContext()) {
                 @Override
                 protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                     int oneFourth = (bottom - top) / 4;
                     int y = (oneFourth * 3 - dp(275)) / 2;
+                    if (iconView != null) { // where the GL picture (frameLayout2) was
+                        int ix = (right - left - iconView.getMeasuredWidth()) / 2;
+                        iconView.layout(ix, y, ix + iconView.getMeasuredWidth(), y + iconView.getMeasuredHeight());
+                    }
                     y += dp(ICON_HEIGHT_DP);
                     y += dp(16 + 9);
                     int x = dp(18);
@@ -627,6 +689,13 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             messageTextView.setGravity(Gravity.CENTER);
             frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 16, 286, 16, 0));
 
+            if (iconView != null) {
+                frameLayout.addView(iconView, LayoutHelper.createFrame(ICON_HEIGHT_DP, ICON_HEIGHT_DP));
+                if (position == owpgPlayingPage) {
+                    owpgPlayingPage = -1; // re-created page: replay it in setPrimaryItem
+                }
+            }
+
             container.addView(frameLayout, 0);
 
             headerTextView.setText(titles[position]);
@@ -645,6 +714,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             super.setPrimaryItem(container, position, object);
             bottomPages.setCurrentPage(position);
             currentViewPagerPage = position;
+            if (OWPG_LOTTIE_ICONS) {
+                owpgSelectIcon(container, position, (View) object);
+            }
         }
 
         @Override
