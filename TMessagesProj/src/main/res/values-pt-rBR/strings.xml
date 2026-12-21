@@ -251,7 +251,7 @@
     <string name="ShareContactTitle">Compartilhar Contato</string>
     <string name="AddContactPhonebookTitle">Adicionar Contato</string>
     <string name="NoContacts">Ainda não há contatos.</string>
-    <string name="InviteText2">Eu uso o Telegram para conversar. Baixa também: %1$s</string>
+    <string name="InviteText2">Eu uso o OwpenGram para conversar. Baixa também: %1$s</string>
     <string name="TodayAt">às</string>
     <string name="YesterdayAt">ontem às</string>
     <string name="TodayAtFormatted">às %1$s</string>
@@ -701,12 +701,12 @@
     <string name="AuthAnotherClientScan">Escanear Código QR</string>
     <string name="AuthAnotherClientNotFound">Token de autenticação não encontrado</string>
     <string name="AuthAnotherClientOk">Autenticação concluída</string>
-    <string name="AuthAnotherClientDownloadClientUrl">https://desktop.telegram.org/</string>
-    <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
-    <string name="AuthAnotherClientInfo1">Baixe o Telegram em *desktop.telegram.org* no seu computador.</string>
-    <string name="AuthAnotherClientInfo2">Use o Telegram Desktop para obter o código QR.</string>
+    <string name="AuthAnotherClientDownloadClientUrl">https://owpengram.org/#download</string>
+    <string name="AuthAnotherWebClientUrl">https://web.owpengram.org/</string>
+    <string name="AuthAnotherClientInfo1">Baixe o OwpenGram em *owpengram.org* no seu computador.</string>
+    <string name="AuthAnotherClientInfo2">Use o OwpenGram Desktop para obter o código QR.</string>
     <string name="AuthAnotherClientInfo3">Escaneie o código QR para conectar à sua conta.</string>
-    <string name="AuthAnotherClientUrl">Esse código pode ser usado para permitir que alguém entre na sua conta do Telegram.\n\nPara confirmar o login no Telegram, acesse Configurações &gt; Dispositivos &gt; Ler Código QR e escaneie o código.</string>
+    <string name="AuthAnotherClientUrl">Esse código pode ser usado para permitir que alguém entre na sua conta do OwpenGram.\n\nPara confirmar o login no OwpenGram, acesse Configurações &gt; Dispositivos &gt; Ler Código QR e escaneie o código.</string>
     <string name="QRCodePermissionNoCameraWithHint">O **Telegram** precisa de acesso à câmera para você escanear Códigos QR. Toque em Configurações &gt; Permissões, e ative a **Câmera**.</string>
     <string name="SetProfilePhoto">Definir Foto do Perfil</string>
     <string name="AppUpdate">Atualizar o Telegram</string>
@@ -1192,18 +1192,18 @@
     <string name="PermissionDrawAboveOtherAppsTitle">Picture-in-Picture</string>
     <string name="PermissionDrawAboveOtherAppsGroupCallTitle">Chat de vídeo flutuante</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
-    <string name="Page2Title">Rápido</string>
-    <string name="Page3Title">Gratuito</string>
-    <string name="Page4Title">Seguro</string>
-    <string name="Page5Title">Poderoso</string>
-    <string name="Page6Title">Baseado em Nuvem</string>
-    <string name="Page1Message">O aplicativo de mensagem mais **rápido** do mundo.\nÉ **gratuito** e **seguro**.</string>
-    <string name="Page2Message">O **Telegram** entrega mensagens mais rápido que qualquer outro app.</string>
-    <string name="Page3Message">O **Telegram** oferece espaço em\nnuvem ilimitado e gratuito para\nchats e mídias.</string>
-    <string name="Page4Message">O **Telegram** mantém suas mensagens\nseguras contra ataques de hackers.</string>
-    <string name="Page5Message">O **Telegram** não tem limites no\ntamanho das suas mídias e chats.</string>
-    <string name="Page6Message">O **Telegram** permite que você\nacesse suas mensagens\nem vários dispositivos.</string>
+    <string name="Page1Title">OwpenGram</string>
+    <string name="Page2Title">Fast</string>
+    <string name="Page3Title">Open</string>
+    <string name="Page4Title">Private</string>
+    <string name="Page5Title">Your Server</string>
+    <string name="Page6Title">All in One</string>
+    <string name="Page1Message">Your messenger. Your server.\n**Your rules.**</string>
+    <string name="Page2Message">**OwpenGram** is quick and light,\nbuilt on a proven protocol.</string>
+    <string name="Page3Message">**OwpenGram** is free and open:\napp and server code are on GitHub.</string>
+    <string name="Page4Message">Chats are stored on the server you choose:\nyour own or one you trust.</string>
+    <string name="Page5Message">Run your own server, join a public one\nor use your Telegram account.</string>
+    <string name="Page6Message">Accounts on different servers,\nside by side in one app.</string>
     <string name="StartMessaging">Comece a Conversar</string>
     <!--contacts shortcuts-->
     <string name="ContactShortcutMessage">Mensagem para %1$s</string>

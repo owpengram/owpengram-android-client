@@ -222,19 +222,26 @@
     <string name="CheckYourNewEmailSubtitle">Введіть код, який ми щойно надіслали на вашу нову е-пошту %1$s.</string>
     <string name="LoginOrSingInWithGoogle">або</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
+    <string name="Page1Title">OwpenGram</string>
     <string name="Page2Title">Швидкий</string>
-    <string name="Page3Title">Безплатний</string>
-    <string name="Page4Title">Захищений</string>
-    <string name="Page5Title">Потужний</string>
-    <string name="Page6Title">Хмарний</string>
-    <string name="Page1Message">**Найшвидший** месенджер у світі.\n**Безплатний** і **захищений**.</string>
-    <string name="Page2Message">**Telegram** доставляє повідомлення\nшвидше за всі інші застосунки.</string>
-    <string name="Page3Message">У **Telegram** можна безплатно зберігати\nскільки завгодно повідомлень і медіафайлів.</string>
-    <string name="Page4Message">**Telegram** оберігає ваші повідомлення\nвід хакерських атак.</string>
-    <string name="Page5Message">**Telegram** не обмежує вас\nу розмірі чатів і медіа.</string>
-    <string name="Page6Message">**Telegram** надає вам доступ до\nповідомлень з безлічі пристроїв.</string>
+    <string name="Page3Title">Відкритий</string>
+    <string name="Page4Title">Приватний</string>
+    <string name="Page5Title">Свій сервер</string>
+    <string name="Page6Title">Усе в одному</string>
+    <string name="Page1Message">Ваш месенджер. Ваш сервер.\n**Ваші правила.**</string>
+    <string name="Page2Message">**OwpenGram** швидкий і легкий,\nпобудований на перевіреному протоколі.</string>
+    <string name="Page3Message">**OwpenGram** безплатний і відкритий:\nкод застосунків і сервера на GitHub.</string>
+    <string name="Page4Message">Чати зберігаються на обраному вами\nсервері: своєму чи тому, якому довіряєте.</string>
+    <string name="Page5Message">Запустіть свій сервер, оберіть публічний\nабо користуйтеся акаунтом Telegram.</string>
+    <string name="Page6Message">Акаунти з різних серверів\nпоруч в одному застосунку.</string>
     <string name="StartMessaging">Почати спілкування</string>
+    <string name="InviteText2">Привіт! Давай спілкуватися в OwpenGram: він безплатний і відкритий. Завантажити: %1$s</string>
+    <string name="InviteTextNum_one">Привіт! Давай спілкуватися в OwpenGram, тут уже %1$d наш контакт. Завантажити: %2$s</string>
+    <string name="InviteTextNum_few">Привіт! Давай спілкуватися в OwpenGram, тут уже %1$d наші контакти. Завантажити: %2$s</string>
+    <string name="InviteTextNum_many">Привіт! Давай спілкуватися в OwpenGram, тут уже %1$d наших контактів. Завантажити: %2$s</string>
+    <string name="InviteTextNum_other">Привіт! Давай спілкуватися в OwpenGram, тут уже %1$d наших контактів. Завантажити: %2$s</string>
+    <string name="AuthAnotherClientInfo1">Завантажте OwpenGram на компʼютер з *owpengram.org*.</string>
+    <string name="AuthAnotherClientInfo5">Відкрийте *OwpenGram* на компʼютері або *web.owpengram.org*, щоб отримати QR-код.</string>
     <!--date formatters-->
     <string name="formatterBoostExpired">dd MMM yyyy</string>
     <string name="formatterGiveawayCard">dd MMM yyyy</string>

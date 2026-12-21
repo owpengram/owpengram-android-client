@@ -691,12 +691,12 @@
     <string name="AuthAnotherClientScan">Scan QR-code</string>
     <string name="AuthAnotherClientNotFound">Geen authenticatie-token gevonden</string>
     <string name="AuthAnotherClientOk">Authenticatie gelukt</string>
-    <string name="AuthAnotherClientDownloadClientUrl">https://desktop.telegram.org/</string>
-    <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
-    <string name="AuthAnotherClientInfo1">Download Telegram op je computer via *desktop.telegram.org*</string>
-    <string name="AuthAnotherClientInfo2">Gebruik Telegram Desktop om de QR-code te krijgen.</string>
+    <string name="AuthAnotherClientDownloadClientUrl">https://owpengram.org/#download</string>
+    <string name="AuthAnotherWebClientUrl">https://web.owpengram.org/</string>
+    <string name="AuthAnotherClientInfo1">Download OwpenGram op je computer via *owpengram.org*</string>
+    <string name="AuthAnotherClientInfo2">Gebruik OwpenGram Desktop om de QR-code te krijgen.</string>
     <string name="AuthAnotherClientInfo3">Scan de QR-Code om met je account te verbinden.</string>
-    <string name="AuthAnotherClientUrl">Met deze code kun je iemand toestaan om in te loggen op je Telegram-account\n\nOm de login te bevestigen ga naar, Instellingen &gt; Apparaten &gt; Scan QR en scan de code.</string>
+    <string name="AuthAnotherClientUrl">Met deze code kun je iemand toestaan om in te loggen op je OwpenGram-account\n\nOm de login te bevestigen ga naar, Instellingen &gt; Apparaten &gt; Scan QR en scan de code.</string>
     <string name="QRCodePermissionNoCameraWithHint">**Telegram** heeft toegang tot je camera nodig, zodat je QR-codes kunt scannen. Tik op Instellingen &gt; Machtigingen en schakel **Camera** aan.</string>
     <string name="SetProfilePhoto">Profielfoto instellen</string>
     <string name="AppUpdate">Update uitvoeren</string>

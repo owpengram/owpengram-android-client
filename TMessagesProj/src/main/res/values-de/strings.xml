@@ -636,12 +636,12 @@
     <string name="AuthAnotherClientScan">QR-Code scannen</string>
     <string name="AuthAnotherClientNotFound">Kein Authentifizierungstoken gefunden</string>
     <string name="AuthAnotherClientOk">Authentifizierung erfolgreich</string>
-    <string name="AuthAnotherClientDownloadClientUrl">https://desktop.telegram.org/</string>
-    <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
-    <string name="AuthAnotherClientInfo1">Installiere Telegram Desktop auf deinem Computer von *desktop.telegram.org*.</string>
+    <string name="AuthAnotherClientDownloadClientUrl">https://owpengram.org/#download</string>
+    <string name="AuthAnotherWebClientUrl">https://web.owpengram.org/</string>
+    <string name="AuthAnotherClientInfo1">Installiere OwpenGram Desktop auf deinem Computer von *owpengram.org*.</string>
     <string name="AuthAnotherClientInfo2">Starte das Programm auf dem Computer, um deinen QR-Code zu erhalten.</string>
     <string name="AuthAnotherClientInfo3">Scanne den QR-Code mit deinem Handy, um dich mit deinem Konto zu verbinden.</string>
-    <string name="AuthAnotherClientUrl">Mit diesem Code kann man sich bei deinem Telegram Konto anmelden.\n\nUm die Anmeldung zu bestätigen, in die Einstellungen von Telegram wechseln &gt; Geräte &gt; QR-Code scannen und den Code mit der Kamera scannen.</string>
+    <string name="AuthAnotherClientUrl">Mit diesem Code kann man sich bei deinem OwpenGram Konto anmelden.\n\nUm die Anmeldung zu bestätigen, in die Einstellungen von OwpenGram wechseln &gt; Geräte &gt; QR-Code scannen und den Code mit der Kamera scannen.</string>
     <string name="QRCodePermissionNoCameraWithHint">**Telegram** benötigt Zugriff auf deine **Kamera**, damit du QR-Codes scannen kannst. Tippe unten auf Einstellungen &gt; Berechtigungen und aktiviere den Zugriff.</string>
     <string name="SetProfilePhoto">Profilbild festlegen</string>
     <string name="AppUpdate">Telegram aktualisieren</string>

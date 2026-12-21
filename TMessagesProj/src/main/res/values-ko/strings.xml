@@ -264,7 +264,7 @@
     <string name="ShareContactTitle">연락처 공유</string>
     <string name="AddContactPhonebookTitle">연락처 추가</string>
     <string name="NoContacts">연락처 없음</string>
-    <string name="InviteText2">안녕하세요, 전 텔레그램이라는 메신저를 사용하고 있어요. 함께 사용해요! 여기서 다운로드하실 수 있어요.  %1$s</string>
+    <string name="InviteText2">안녕하세요, 전 OwpenGram이라는 메신저를 사용하고 있어요. 함께 사용해요! 여기서 다운로드하실 수 있어요.  %1$s</string>
     <string name="TodayAt">오늘</string>
     <string name="YesterdayAt">어제</string>
     <string name="TodayAtFormatted">%1$s</string>
@@ -714,12 +714,12 @@
     <string name="AuthAnotherClientScan">QR 코드 스캔</string>
     <string name="AuthAnotherClientNotFound">인증 토큰을 찾지 못했습니다</string>
     <string name="AuthAnotherClientOk">인증되었습니다</string>
-    <string name="AuthAnotherClientDownloadClientUrl">https://desktop.telegram.org/</string>
-    <string name="AuthAnotherWebClientUrl">https://web.telegram.org/</string>
-    <string name="AuthAnotherClientInfo1">컴퓨터에 텔레그램을 다운로드하세요\n*desktop.telegram.org*.</string>
-    <string name="AuthAnotherClientInfo2">QR 코드를 받으려면 텔레그램 데스크탑을 실행하세요.</string>
+    <string name="AuthAnotherClientDownloadClientUrl">https://owpengram.org/#download</string>
+    <string name="AuthAnotherWebClientUrl">https://web.owpengram.org/</string>
+    <string name="AuthAnotherClientInfo1">컴퓨터에 OwpenGram을 다운로드하세요\n*owpengram.org*.</string>
+    <string name="AuthAnotherClientInfo2">QR 코드를 받으려면 OwpenGram 데스크탑을 실행하세요.</string>
     <string name="AuthAnotherClientInfo3">회원님의 계정을 연결하려면 QR 코드를 스캔하세요.</string>
-    <string name="AuthAnotherClientUrl">이 코드는 누군가가 회원님의 텔레그램 계정에 로그인할 수 있도록 하는 데 사용될 수 있습니다.\n\n텔레그램 로그인을 인증하려면, 설정 &gt; 기기 &gt; QR 코드 스캔으로 이동하여 코드를 스캔해 주세요.</string>
+    <string name="AuthAnotherClientUrl">이 코드는 누군가가 회원님의 OwpenGram 계정에 로그인할 수 있도록 하는 데 사용될 수 있습니다.\n\nOwpenGram 로그인을 인증하려면, 설정 &gt; 기기 &gt; QR 코드 스캔으로 이동하여 코드를 스캔해 주세요.</string>
     <string name="QRCodePermissionNoCameraWithHint">**텔레그램**이 QR 코드를 스캔하려면 카메라 접근권한이 필요합니다. 설정을 탭하고 -&gt; 권한으로 이동 하신 후, **카메라**를 활성화해주세요.</string>
     <string name="SetProfilePhoto">프로필 사진 설정</string>
     <string name="AppUpdate">텔레그램 업데이트</string>

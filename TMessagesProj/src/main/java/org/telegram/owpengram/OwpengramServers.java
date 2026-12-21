@@ -742,6 +742,7 @@ public class OwpengramServers {
         "CocoonFeature2Text",   // Cocoon claim about Telegram's own translation costs
         "PsaInfo_psa",          // PSA from the CEO of Telegram, the company
         "PsaMessageInfo_psa",   // PSA from the CEO of Telegram, the company
+        "Page5Message",         // intro slide "Your Server": "... or use your Telegram account"
     };
     private static volatile int[] brandKeepRes;
 

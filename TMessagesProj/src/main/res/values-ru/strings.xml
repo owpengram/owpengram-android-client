@@ -209,18 +209,18 @@
     <string name="CheckYourNewEmailSubtitle">Введите код, который пришёл на указанный Вами адрес %1$s.</string>
     <string name="LoginOrSingInWithGoogle">или</string>
     <!--Intro view-->
-    <string name="Page1Title">Telegram</string>
-    <string name="Page2Title">Быстрый</string>
-    <string name="Page3Title">Бесплатный</string>
-    <string name="Page4Title">Безопасный</string>
-    <string name="Page5Title">Мощный</string>
-    <string name="Page6Title">Облачный</string>
-    <string name="Page1Message">Самый **быстрый** мессенджер в мире.\n**Бесплатный** и **безопасный**.</string>
-    <string name="Page2Message">**Telegram** доставляет сообщения быстрее\nлюбого другого приложения.</string>
-    <string name="Page3Message">**Telegram** предоставляет бесплатное безлимитное облачное хранилище для чатов и медиа.\n</string>
-    <string name="Page4Message">**Telegram** защищает Вашу переписку от злоумышленников.</string>
-    <string name="Page5Message">**Telegram** не ограничивает размер\n Ваших медиафайлов и чатов.</string>
-    <string name="Page6Message">В **Telegram** можно переписываться с любого количества устройств.</string>
+    <string name="Page1Title">OwpenGram</string>
+    <string name="Page2Title">Fast</string>
+    <string name="Page3Title">Open</string>
+    <string name="Page4Title">Private</string>
+    <string name="Page5Title">Your Server</string>
+    <string name="Page6Title">All in One</string>
+    <string name="Page1Message">Your messenger. Your server.\n**Your rules.**</string>
+    <string name="Page2Message">**OwpenGram** is quick and light,\nbuilt on a proven protocol.</string>
+    <string name="Page3Message">**OwpenGram** is free and open:\napp and server code are on GitHub.</string>
+    <string name="Page4Message">Chats are stored on the server you choose:\nyour own or one you trust.</string>
+    <string name="Page5Message">Run your own server, join a public one\nor use your Telegram account.</string>
+    <string name="Page6Message">Accounts on different servers,\nside by side in one app.</string>
     <string name="StartMessaging">Начать общение</string>
     <!--date formatters-->
     <string name="formatterBoostExpired">dd MMM yyyy</string>

@@ -373,8 +373,13 @@ public class ContactsController extends BaseController {
         }
     }
 
+    public static final String OWPENGRAM_INVITE_URL = "https://owpengram.org/#download";
+
     public String getInviteText(int contacts) {
-        String link = inviteLink == null ? "https://telegram.org/dl" : inviteLink;
+        // OwpenGram: the invite text names OwpenGram, so the fallback link is our download page.
+        // help.getInviteText is stored as the link; ignore an answer that is not a URL (older
+        // OwpenGram servers answer with a sentence, which made the SMS read "Download it here: Join me...").
+        String link = inviteLink == null || !inviteLink.contains("://") ? OWPENGRAM_INVITE_URL : inviteLink;
         if (contacts <= 1) {
             return LocaleController.formatString(R.string.InviteText2, link);
         } else {
