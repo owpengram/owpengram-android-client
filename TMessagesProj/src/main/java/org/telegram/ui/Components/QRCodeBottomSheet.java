@@ -165,6 +165,11 @@ public class QRCodeBottomSheet extends BottomSheet {
     }
 
     public void setCenterAnimation(int resId) {
+        if (resId == R.raw.qr_code_logo) {
+            // OwpenGram: our static logo instead of Telegram's animated plane
+            iconImage.setImageResource(R.drawable.owpg_qr_logo);
+            return;
+        }
         iconImage.setAutoRepeat(true);
         iconImage.setAnimation(resId, 60, 60);
         iconImage.playAnimation();

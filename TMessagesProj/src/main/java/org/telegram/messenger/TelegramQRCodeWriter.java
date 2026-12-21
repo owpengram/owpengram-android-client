@@ -194,9 +194,10 @@ public final class TelegramQRCodeWriter {
       centerDrawable.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
       centerDrawable.draw(canvas);
     } else {
-      Bitmap icon = SvgHelper.getBitmap(readRes(R.raw.qr_logo), imageSize, imageSize, false);
-      canvas.drawBitmap(icon, imageX, imageX, null);
-      icon.recycle();
+      // OwpenGram: our logo in the middle of the code instead of Telegram's (R.raw.qr_logo)
+      Drawable icon = ApplicationLoader.applicationContext.getResources().getDrawable(R.drawable.owpg_qr_logo).mutate();
+      icon.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
+      icon.draw(canvas);
     }
 
     canvas.setBitmap(null);
