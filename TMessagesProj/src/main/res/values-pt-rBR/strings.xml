@@ -1200,8 +1200,8 @@
     <string name="Page6Title">Tudo em um</string>
     <string name="Page1Message">Seu mensageiro. Seu servidor.\n**Suas regras.**</string>
     <string name="Page2Message">O **OwpenGram** é rápido e leve,\nbaseado em um protocolo testado.</string>
-    <string name="Page3Message">O **OwpenGram** é gratuito e aberto:\no código dos apps e do servidor está no GitHub.</string>
-    <string name="Page4Message">Suas conversas ficam no servidor que você escolher:\no seu ou um de confiança.</string>
+    <string name="Page3Message">O **OwpenGram** é gratuito e aberto:\no código de apps e servidor está no GitHub.</string>
+    <string name="Page4Message">Suas conversas ficam no servidor escolhido:\no seu ou um de confiança.</string>
     <string name="Page5Message">Rode seu próprio servidor, entre em um público\nou use sua conta do Telegram.</string>
     <string name="Page6Message">Contas de servidores diferentes,\nlado a lado em um só app.</string>
     <string name="StartMessaging">Comece a Conversar</string>
