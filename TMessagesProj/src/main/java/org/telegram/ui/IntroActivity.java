@@ -167,14 +167,31 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 LocaleController.getString(R.string.Page4Message),
                 LocaleController.getString(R.string.Page6Message)
         };
+        owpgUseBundledTexts();
         return true;
+    }
+
+    // OwpenGram: slide texts always from the app's own strings for the current language (they match
+    // our icons); a cached cloud pack still carries Telegram's slides ("Cloud-Based", ...).
+    // No brand rewrite: "Telegram" in Page5Message means Telegram.
+    private void owpgUseBundledTexts() {
+        final String[] titleKeys = {"Page1Title", "Page2Title", "Page3Title", "Page5Title", "Page4Title", "Page6Title"};
+        final int[] titleRes = {R.string.Page1Title, R.string.Page2Title, R.string.Page3Title, R.string.Page5Title, R.string.Page4Title, R.string.Page6Title};
+        final String[] messageKeys = {"Page1Message", "Page2Message", "Page3Message", "Page5Message", "Page4Message", "Page6Message"};
+        final int[] messageRes = {R.string.Page1Message, R.string.Page2Message, R.string.Page3Message, R.string.Page5Message, R.string.Page4Message, R.string.Page6Message};
+        for (int i = 0; i < titleKeys.length && i < titles.length; i++) {
+            if (i > 0) { // titles[0] is set in createView
+                titles[i] = LocaleController.owpgGetBundledString(titleKeys[i], titleRes[i]);
+            }
+            messages[i] = LocaleController.owpgGetBundledString(messageKeys[i], messageRes[i]);
+        }
     }
 
     @Override
     public View createView(Context context) {
         // Page 1 title is plain text again; the OwpenGram logo is shown as the big
         // intro image (introLogoView) instead of the Telegram GL animation.
-        titles[0] = LocaleController.getString(R.string.Page1Title);
+        titles[0] = LocaleController.owpgGetBundledString("Page1Title", R.string.Page1Title);
 
 
         actionBar.setAddToContainer(false);

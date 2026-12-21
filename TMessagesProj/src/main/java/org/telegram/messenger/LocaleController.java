@@ -4930,6 +4930,22 @@ public class LocaleController {
     }
 
     @Nullable
+    /**
+     * OwpenGram: the string bundled with the app for the current language (values-xx, else
+     * values), ignoring any cloud langpack and the per-server brand rewrite. For the intro
+     * slides: they are shown before any account exists, and a cached pack (Telegram's, or an
+     * older server's) would put Telegram's slide texts over our slide icons.
+     */
+    public static String owpgGetBundledString(String key, @StringRes int res) {
+        final LocaleController instance = getInstance();
+        instance.checkLocalizationInternal();
+        String value = instance.localizationInternal.getByResNameOrResId(ApplicationLoader.applicationContext, key, res);
+        if (value == null) {
+            value = ApplicationLoader.applicationContext.getString(res);
+        }
+        return value;
+    }
+
     private String getStringV2Raw(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
