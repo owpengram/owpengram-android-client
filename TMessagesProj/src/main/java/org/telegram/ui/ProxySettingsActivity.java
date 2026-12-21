@@ -639,8 +639,7 @@ public class ProxySettingsActivity extends BaseFragment {
 
     private void showShareQrCode(Context context, String link) {
         QRCodeBottomSheet alert = new QRCodeBottomSheet(context, LocaleController.getString(R.string.ShareQrCode), link, LocaleController.getString(R.string.QRCodeLinkHelpProxy), true);
-        Bitmap icon = SvgHelper.getBitmap(AndroidUtilities.readRes(R.raw.qr_dog), AndroidUtilities.dp(60), AndroidUtilities.dp(60), false);
-        alert.setCenterImage(icon);
+        alert.setCenterImage(R.drawable.owpg_qr_logo); // OwpenGram: our logo instead of Telegram's dog (R.raw.qr_dog)
         showDialog(alert);
     }
 

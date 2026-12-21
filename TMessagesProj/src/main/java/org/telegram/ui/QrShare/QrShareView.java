@@ -5678,6 +5678,8 @@ public class QrShareView extends View {
     private long emptyDogDocId;
 
     private static final String DOG_SET = "Redo_edc21keMa";
+    private static final boolean OWPG_NO_TELEGRAM_DOG = true;
+    private Drawable emptyGift;
     private boolean dogSetRequested;
     private TLRPC.TL_inputStickerSetShortName dogInput;
     private TLRPC.Document dogDoc;
@@ -5686,6 +5688,7 @@ public class QrShareView extends View {
 
     /** The empty-state dog: the first custom emoji of the "Redo_edc21keMa" pack (null while loading / offline). */
     private TLRPC.Document emptyDogDocument() {
+        if (OWPG_NO_TELEGRAM_DOG) return null; // OwpenGram: no Telegram mascot pack, the bundled gift below stays
         if (dogDoc != null) return dogDoc;
         if (dogInput == null) {
             dogInput = new TLRPC.TL_inputStickerSetShortName();
@@ -5738,7 +5741,16 @@ public class QrShareView extends View {
         c.save();
         c.translate(0, (1f - de) * dp(6)); // 6 dp from below (was 10)
         c.scale(ds, ds, cx, py - dp(2) + ps / 2f);
-        if (ke < 1f) {
+        if (OWPG_NO_TELEGRAM_DOG) {
+            // OwpenGram: a plain white gift box (R.drawable.gift) instead of Telegram's Resistance Dog (R.raw.qr_resistance_dog)
+            if (emptyGift == null) {
+                emptyGift = d(R.drawable.gift);
+                emptyGift.setColorFilter(new android.graphics.PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+            }
+            emptyGift.setBounds((int) (cx - ps / 2f), (int) (py - dp(2)), (int) (cx + ps / 2f), (int) (py - dp(2) + ps));
+            emptyGift.setAlpha((int) (255 * a));
+            emptyGift.draw(c);
+        } else if (ke < 1f) {
             if (emptyLottie == null) {
                 emptyLottie = new org.telegram.ui.Components.RLottieDrawable(R.raw.qr_resistance_dog, (int) ps, (int) ps, true, null);
                 emptyLottie.setAutoRepeat(1);
