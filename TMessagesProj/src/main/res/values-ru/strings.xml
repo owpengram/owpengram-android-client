@@ -210,17 +210,17 @@
     <string name="LoginOrSingInWithGoogle">или</string>
     <!--Intro view-->
     <string name="Page1Title">OwpenGram</string>
-    <string name="Page2Title">Fast</string>
-    <string name="Page3Title">Open</string>
-    <string name="Page4Title">Private</string>
-    <string name="Page5Title">Your Server</string>
-    <string name="Page6Title">All in One</string>
-    <string name="Page1Message">Your messenger. Your server.\n**Your rules.**</string>
-    <string name="Page2Message">**OwpenGram** is quick and light,\nbuilt on a proven protocol.</string>
-    <string name="Page3Message">**OwpenGram** is free and open:\napp and server code are on GitHub.</string>
-    <string name="Page4Message">Chats are stored on the server you choose:\nyour own or one you trust.</string>
-    <string name="Page5Message">Run your own server, join a public one\nor use your Telegram account.</string>
-    <string name="Page6Message">Accounts on different servers,\nside by side in one app.</string>
+    <string name="Page2Title">Быстрый</string>
+    <string name="Page3Title">Открытый</string>
+    <string name="Page4Title">Приватный</string>
+    <string name="Page5Title">Свой сервер</string>
+    <string name="Page6Title">Всё в одном</string>
+    <string name="Page1Message">Ваш мессенджер. Ваш сервер.\n**Ваши правила.**</string>
+    <string name="Page2Message">**OwpenGram** быстрый и лёгкий,\nпостроен на проверенном протоколе.</string>
+    <string name="Page3Message">**OwpenGram** бесплатный и открытый:\nкод приложений и сервера на GitHub.</string>
+    <string name="Page4Message">Чаты хранятся на выбранном вами\nсервере: своём или том, которому доверяете.</string>
+    <string name="Page5Message">Запустите свой сервер, выберите публичный\nили войдите с аккаунтом Telegram.</string>
+    <string name="Page6Message">Аккаунты с разных серверов\nрядом в одном приложении.</string>
     <string name="StartMessaging">Начать общение</string>
     <!--date formatters-->
     <string name="formatterBoostExpired">dd MMM yyyy</string>

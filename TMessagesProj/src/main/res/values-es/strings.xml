@@ -1259,17 +1259,17 @@
     <string name="PermissionDrawAboveOtherAppsGroupCallTitle">Superposición del videochat</string>
     <!--Intro view-->
     <string name="Page1Title">OwpenGram</string>
-    <string name="Page2Title">Fast</string>
-    <string name="Page3Title">Open</string>
-    <string name="Page4Title">Private</string>
-    <string name="Page5Title">Your Server</string>
-    <string name="Page6Title">All in One</string>
-    <string name="Page1Message">Your messenger. Your server.\n**Your rules.**</string>
-    <string name="Page2Message">**OwpenGram** is quick and light,\nbuilt on a proven protocol.</string>
-    <string name="Page3Message">**OwpenGram** is free and open:\napp and server code are on GitHub.</string>
-    <string name="Page4Message">Chats are stored on the server you choose:\nyour own or one you trust.</string>
-    <string name="Page5Message">Run your own server, join a public one\nor use your Telegram account.</string>
-    <string name="Page6Message">Accounts on different servers,\nside by side in one app.</string>
+    <string name="Page2Title">Rápido</string>
+    <string name="Page3Title">Abierto</string>
+    <string name="Page4Title">Privado</string>
+    <string name="Page5Title">Tu servidor</string>
+    <string name="Page6Title">Todo en uno</string>
+    <string name="Page1Message">Tu mensajería. Tu servidor.\n**Tus reglas.**</string>
+    <string name="Page2Message">**OwpenGram** es rápido y ligero,\ncon un protocolo probado.</string>
+    <string name="Page3Message">**OwpenGram** es gratuito y abierto:\nel código de apps y servidor está en GitHub.</string>
+    <string name="Page4Message">Tus chats se guardan en el servidor que elijas:\nel tuyo o uno de confianza.</string>
+    <string name="Page5Message">Crea tu propio servidor, únete a uno público\no usa tu cuenta de Telegram.</string>
+    <string name="Page6Message">Cuentas de distintos servidores,\njuntas en una sola app.</string>
     <string name="StartMessaging">Empezar a chatear</string>
     <!--contacts shortcuts-->
     <string name="ContactShortcutMessage">Mensaje al %1$s</string>

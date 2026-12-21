@@ -1192,17 +1192,17 @@
     <string name="TosDeclineDeleteAccount">تحذير، سيؤدي هذا إلى حذف حسابك في تيليجرام بشكل نهائي بالإضافة لجميع البيانات التي تخزنها في سحابة تيليجرام.\n\nهام: يمكنك الإلغاء الآن وتصدير بياناتك قبل حذف حسابك عوضًا عن خسارتها كلها. (للقيام بذلك، افتح النسخة الأخيرة من تيليجرام لسطح المكتب وتوجه إلى الإعدادات &gt; إعدادات متقدمة &gt; تصدير بيانات تيليجرام).</string>
     <!--Intro view-->
     <string name="Page1Title">OwpenGram</string>
-    <string name="Page2Title">Fast</string>
-    <string name="Page3Title">Open</string>
-    <string name="Page4Title">Private</string>
-    <string name="Page5Title">Your Server</string>
-    <string name="Page6Title">All in One</string>
-    <string name="Page1Message">Your messenger. Your server.\n**Your rules.**</string>
-    <string name="Page2Message">**OwpenGram** is quick and light,\nbuilt on a proven protocol.</string>
-    <string name="Page3Message">**OwpenGram** is free and open:\napp and server code are on GitHub.</string>
-    <string name="Page4Message">Chats are stored on the server you choose:\nyour own or one you trust.</string>
-    <string name="Page5Message">Run your own server, join a public one\nor use your Telegram account.</string>
-    <string name="Page6Message">Accounts on different servers,\nside by side in one app.</string>
+    <string name="Page2Title">سريع</string>
+    <string name="Page3Title">مفتوح</string>
+    <string name="Page4Title">خاص</string>
+    <string name="Page5Title">خادمك الخاص</string>
+    <string name="Page6Title">الكل في واحد</string>
+    <string name="Page1Message">تطبيق مراسلتك. خادمك.\n**قواعدك.**</string>
+    <string name="Page2Message">**OwpenGram** سريع وخفيف،\nومبني على بروتوكول مُجرَّب.</string>
+    <string name="Page3Message">**OwpenGram** مجاني ومفتوح المصدر:\nشيفرة التطبيقات والخادم على GitHub.</string>
+    <string name="Page4Message">تُحفظ محادثاتك على الخادم الذي تختاره:\nخادمك أو خادم تثق به.</string>
+    <string name="Page5Message">شغّل خادمك الخاص، أو انضم إلى خادم عام\nأو استخدم حسابك في Telegram.</string>
+    <string name="Page6Message">حسابات من خوادم مختلفة\nجنبًا إلى جنب في تطبيق واحد.</string>
     <string name="StartMessaging">بدء المراسلة</string>
     <!--date formatters-->
     <string name="formatterBoostExpired">MMM dd, yyyy</string>
