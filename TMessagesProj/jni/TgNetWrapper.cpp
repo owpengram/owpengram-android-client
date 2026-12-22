@@ -535,6 +535,10 @@ void setRustEngine(JNIEnv *env, jclass c, jint instanceNum, jboolean value) {
     ConnectionsManager::getInstance(instanceNum).setRustEngineRequested(value);
 }
 
+void setNetworkHeld(JNIEnv *env, jclass c, jint instanceNum, jboolean value) {
+    ConnectionsManager::getInstance(instanceNum).setNetworkHeld(value);
+}
+
 void setJava(JNIEnv *env, jclass c, jboolean useJavaByteBuffers) {
     ConnectionsManager::useJavaVM(java, useJavaByteBuffers);
     for (int a = 0; a < MAX_ACCOUNT_COUNT; a++) {
@@ -575,6 +579,7 @@ static JNINativeMethod ConnectionsManagerMethods[] = {
         {"native_setPushConnectionEnabled", "(IZ)V", (void *) setPushConnectionEnabled},
         {"native_setJava", "(Z)V", (void *) setJava},
         {"native_setRustEngine", "(IZ)V", (void *) setRustEngine},
+        {"native_setNetworkHeld", "(IZ)V", (void *) setNetworkHeld},
         {"native_applyDnsConfig", "(IJLjava/lang/String;I)V", (void *) applyDnsConfig},
         {"native_checkProxy", "(ILjava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/telegram/tgnet/RequestTimeDelegate;)J", (void *) checkProxy},
         {"native_onHostNameResolved", "(Ljava/lang/String;JLjava/lang/String;)V", (void *) onHostNameResolved},

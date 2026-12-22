@@ -716,8 +716,35 @@ public class ConnectionsManager extends BaseController {
         // Server config: the account's sessions run on the Rust MTProto engine (jni/tgnet/EngineHost.h).
         // Read at each account's first init, so a change takes effect after a restart.
         native_setRustEngine(currentAccount, isMtprotoEngineEnabled(currentAccount));
+        // OwpenGram: a signed-out slot with no server picked (fresh install, free slot) connects to
+        // nobody, Telegram included, until the user picks a server (applyServerToAccount lifts it).
+        setNetworkHeld(currentAccount, userId == 0 && !org.telegram.owpengram.OwpengramServers.hasServerForAccount(currentAccount));
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();
+    }
+
+    private static final boolean[] networkHeld = new boolean[UserConfig.MAX_ACCOUNT_COUNT];
+
+    /** Holds (no connection at all) or releases the account's network; see native setNetworkHeld. */
+    public static void setNetworkHeld(int account, boolean held) {
+        networkHeld[account] = held;
+        native_setNetworkHeld(account, held);
+    }
+
+    /**
+     * native applyServerConfig lifts the hold itself, on the network thread, once the chosen
+     * server's addresses are in place: releasing it from here first could let the old (stock
+     * Telegram) addresses connect in between.
+     */
+    public static void networkReleased(int account) {
+        if (account >= 0 && account < networkHeld.length) {
+            networkHeld[account] = false;
+        }
+    }
+
+    /** Whether the account is held: signed out and no server picked yet. */
+    public static boolean isNetworkHeld(int account) {
+        return account >= 0 && account < networkHeld.length && networkHeld[account];
     }
 
     private static boolean isMtprotoEngineEnabled(int account) {
@@ -921,8 +948,9 @@ public class ConnectionsManager extends BaseController {
     public static void onRequestNewServerIpAndPort(final int second, final int currentAccount) {
         // OwpenGram: the DNS fallback asks Google/Cloudflare DNS for Telegram's backup data
         // centers (apv3.stel.com) and puts their addresses into the account's config. An
-        // account on any other server only reconnects to its own server.
-        if (!org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
+        // account on any other server only reconnects to its own server, and a held one (no
+        // server picked yet) asks nobody.
+        if (isNetworkHeld(currentAccount) || !org.telegram.owpengram.OwpengramServers.accountUsesTelegram(currentAccount)) {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("account" + currentAccount + " is not on Telegram, skip the DNS fallback");
             }
@@ -1125,6 +1153,7 @@ public class ConnectionsManager extends BaseController {
     public static native void native_setSystemLangCode(int currentAccount, String langCode);
     public static native void native_setJava(boolean useJavaByteBuffers);
     public static native void native_setRustEngine(int currentAccount, boolean value);
+    public static native void native_setNetworkHeld(int currentAccount, boolean value);
     public static native void native_setPushConnectionEnabled(int currentAccount, boolean value);
     public static native void native_applyDnsConfig(int currentAccount, long address, String phone, int date);
     public static native long native_checkProxy(int currentAccount, String address, int port, String username, String password, String secret, RequestTimeDelegate requestTimeDelegate);

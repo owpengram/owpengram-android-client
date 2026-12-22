@@ -71,6 +71,11 @@ public:
     // Sets the per-instance RSA key, switches the current DC, optionally resets auth keys,
     // then reconnects. Runs on the network thread.
     void applyServerConfig(std::string host, uint32_t port, bool isTelegram, uint32_t mainDcId, std::string pemKey, uint64_t fingerprint, bool resetKeys, int32_t apiId);
+    // OwpenGram: a signed-out account with no server picked yet (fresh install, free slot) makes no
+    // connection at all: no key exchange, no help.getConfig, no requests (they wait in the queue).
+    // Set by Java before init; applyServerConfig (the user picked a server) lifts it.
+    void setNetworkHeld(bool value);
+    std::atomic<bool> networkHeld{false};
     void setDelegate(ConnectiosManagerDelegate *connectiosManagerDelegate);
     ConnectionState getConnectionState();
     void setUserId(int64_t userId);

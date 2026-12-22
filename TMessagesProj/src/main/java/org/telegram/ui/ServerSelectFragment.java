@@ -75,6 +75,9 @@ public class ServerSelectFragment extends BaseFragment {
     private static final int PING_CHECKING = -2;
 
     private static final int CONNECT_TIMEOUT_MS = 20000;
+    // Online re-check of every row while the picker is on screen (desktop parity). A check is a
+    // bare TCP connect and close, no bytes sent, so it asks no server (Telegram included) for anything.
+    private static final int PROBE_INTERVAL_MS = 30000;
     // How long Join waits for an unknown self-hosted server's help.getAppConfig
     // (email signup or phone) before it opens the phone login screen.
     private static final int APP_CONFIG_TIMEOUT_MS = 8000;
@@ -102,6 +105,16 @@ public class ServerSelectFragment extends BaseFragment {
 
     private Runnable connectPoll;
     private boolean destroyed;
+    // onFragmentCreate has just checked every server; later resumes check again at once.
+    private boolean resumedOnce;
+    private final Runnable probeTimer = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed) return;
+            pingAll(false);
+            uiHandler.postDelayed(this, PROBE_INTERVAL_MS);
+        }
+    };
 
     // Refreshes this screen's list when the custom-server list changes from
     // outside it -- e.g. an owpg://addserver link opened from a browser
@@ -115,7 +128,7 @@ public class ServerSelectFragment extends BaseFragment {
     @Override
     public boolean onFragmentCreate() {
         reloadServers();
-        pingAll();
+        pingAll(true);
         OwpengramServers.addCustomServersChangedListener(customServersChangedListener);
         // Pull each server's current name/description/icon. Without this the
         // list keeps showing whatever identity was captured when the server
@@ -158,9 +171,29 @@ public class ServerSelectFragment extends BaseFragment {
         return fragmentView;
     }
 
+    // The re-check runs only while the picker is on screen: not under the login screen or another
+    // screen opened from here, not with the app in the background. Back on screen: check at once.
+    @Override
+    public void onResume() {
+        super.onResume();
+        uiHandler.removeCallbacks(probeTimer);
+        if (resumedOnce) {
+            pingAll(false);
+        }
+        resumedOnce = true;
+        uiHandler.postDelayed(probeTimer, PROBE_INTERVAL_MS);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        uiHandler.removeCallbacks(probeTimer);
+    }
+
     @Override
     public void onFragmentDestroy() {
         destroyed = true;
+        uiHandler.removeCallbacks(probeTimer);
         endJoin();
         pingPool.shutdownNow();
         OwpengramServers.removeCustomServersChangedListener(customServersChangedListener);
@@ -177,18 +210,26 @@ public class ServerSelectFragment extends BaseFragment {
 
     // --- Ping ---
 
-    private void pingAll() {
+    // showChecking=false (a re-check) keeps the last result on the row until the new one lands.
+    private void pingAll(boolean showChecking) {
         for (OwpengramServer s : servers) {
-            pingServer(s);
+            pingServer(s, showChecking);
         }
     }
 
     private void pingServer(OwpengramServer s) {
+        pingServer(s, true);
+    }
+
+    private void pingServer(OwpengramServer s, boolean showChecking) {
+        if (destroyed) return;
         final String id   = s.id;
         final String host = s.host;
         final int port    = s.port;
-        pingCache.put(id, PING_CHECKING);
-        updateRow(id);
+        if (showChecking || !pingCache.containsKey(id)) {
+            pingCache.put(id, PING_CHECKING);
+            updateRow(id);
+        }
         pingPool.submit(() -> {
             int ms = pingTcp(host, port);
             uiHandler.post(() -> {

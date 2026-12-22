@@ -14442,6 +14442,8 @@ public class MessagesController extends BaseController implements NotificationCe
             // the SIM binding diagnostics get one bounded upload while the session is still valid
             SimBindController.getInstance(currentAccount).beforeLogout(() -> connectionsManager.sendRequest(req, (response, error) -> {
                 connectionsManager.cleanup(false);
+                // OwpenGram: auth.logOut is done; a signed-out slot with no server connects to nobody.
+                org.telegram.owpengram.OwpengramServers.holdNetworkIfNoServer(currentAccount);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (response instanceof TLRPC.TL_auth_loggedOut) {
                         if (((TLRPC.TL_auth_loggedOut) response).future_auth_token != null) {
@@ -14457,6 +14459,10 @@ public class MessagesController extends BaseController implements NotificationCe
         FeedReports.loggedOut(currentAccount);
         SharedPrefsHelper.cleanupAccount(currentAccount);
         org.telegram.owpengram.OwpengramServers.clearServerForAccount(currentAccount);
+        if (type != 1) {
+            // OwpenGram: nothing more to send (type 1 holds once its auth.logOut is answered, above).
+            org.telegram.owpengram.OwpengramServers.holdNetworkIfNoServer(currentAccount);
+        }
 
         boolean shouldHandle = true;
         ArrayList<NotificationCenter.NotificationCenterDelegate> observers = getNotificationCenter().getObservers(NotificationCenter.appDidLogout);

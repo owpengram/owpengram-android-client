@@ -301,7 +301,7 @@ void ConnectionsManager::engineFillEnvironment(MTEnvironment &environment, std::
 
 EngineSession *ConnectionsManager::getEngineSession(Datacenter *datacenter, uint32_t connectionType) {
     uint32_t baseType = connectionType & 0x0000ffff;
-    if (baseType == ConnectionTypePush || baseType == ConnectionTypeProxy || datacenter == nullptr || !datacenter->hasPermanentAuthKey()) {
+    if (networkHeld || baseType == ConnectionTypePush || baseType == ConnectionTypeProxy || datacenter == nullptr || !datacenter->hasPermanentAuthKey()) {
         return nullptr;
     }
     uint32_t datacenterId = datacenter->getDatacenterId();
@@ -433,6 +433,10 @@ void ConnectionsManager::engineRememberAddresses(EngineSession &session, EngineS
 }
 
 void ConnectionsManager::engineMakeAuthKey(Datacenter *datacenter) {
+    if (networkHeld) {
+        // OwpenGram: no key exchange before a server is picked (setNetworkHeld).
+        return;
+    }
     uint32_t datacenterId = datacenter->getDatacenterId();
     uint64_t key = engineSessionKey(datacenterId, ENGINE_KEY_MAKER_TYPE);
     if (engine->sessions.find(key) != engine->sessions.end() || datacenter->hasPermanentAuthKey()) {

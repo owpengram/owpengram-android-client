@@ -568,6 +568,8 @@ public class OwpengramServers {
                 fingerprint,
                 resetKeys,
                 server.isTelegram ? BuildVars.APP_ID : SELF_HOSTED_API_ID);
+        // native applyServerConfig has lifted the hold (a fresh slot connects to nobody before this).
+        ConnectionsManager.networkReleased(accountNum);
         // The account's server decides whether it may use an MTProto proxy (see mtprotoProxyAllowed).
         ConnectionsManager.applyProxySettingsToAccount(accountNum);
     }
@@ -581,6 +583,20 @@ public class OwpengramServers {
         OwpengramServer server = getServerForAccount(accountNum);
         if (server != null) {
             applyServerToAccount(server, accountNum, false);
+        }
+    }
+
+    /**
+     * After a logout: the slot is signed out and its server forgotten (clearServerForAccount), so,
+     * like a fresh install, it connects to nobody until a server is picked again. Call it only once
+     * auth.logOut is done, a held slot sends nothing.
+     */
+    public static void holdNetworkIfNoServer(int accountNum) {
+        if (accountNum < 0 || accountNum >= UserConfig.MAX_ACCOUNT_COUNT) {
+            return;
+        }
+        if (!hasServerForAccount(accountNum) && !UserConfig.getInstance(accountNum).isClientActivated()) {
+            ConnectionsManager.setNetworkHeld(accountNum, true);
         }
     }
 

@@ -370,7 +370,8 @@ void ConnectionsManager::select() {
         connection->checkTimeout(now);
     }
 
-    Datacenter *datacenter = getDatacenterWithId(currentDatacenterId);
+    // OwpenGram: held (no server picked yet): no ping, no key exchange, no config, no requests.
+    Datacenter *datacenter = networkHeld ? nullptr : getDatacenterWithId(currentDatacenterId);
     if (pushConnectionEnabled && !engineMode) {
         if ((sendingPushPing && llabs(now - lastPushPingTime) >= 30000) || llabs(now - lastPushPingTime) >= nextPingTimeOffset + 10000) {
             lastPushPingTime = 0;
@@ -2083,6 +2084,12 @@ void ConnectionsManager::initDatacenters() {
 
 void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool isTelegram, uint32_t mainDcId, std::string pemKey, uint64_t fingerprint, bool resetKeys, int32_t apiId) {
     scheduleTask([&, host, port, isTelegram, mainDcId, pemKey, fingerprint, resetKeys, apiId] {
+        // OwpenGram: a server is chosen, so a held instance (see setNetworkHeld) may connect now,
+        // to this server only.
+        if (networkHeld) {
+            networkHeld = false;
+            if (LOGS_ENABLED) DEBUG_D("account%d: network released, server picked", instanceNum);
+        }
         // 0. OwpenGram: the api_id initConnection carries. Our own Telegram
         //    api_id goes to official Telegram only; the Java side picks it
         //    (OwpengramServers.apiIdForAccount).
@@ -2214,6 +2221,19 @@ void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool
             processRequestQueue(0, 0);
         });
     });
+}
+
+void ConnectionsManager::setNetworkHeld(bool value) {
+    if (networkHeld == value) {
+        return;
+    }
+    networkHeld = value;
+    if (LOGS_ENABLED) DEBUG_D("account%d: network %s until a server is picked", instanceNum, value ? "held" : "released");
+    if (!value) {
+        scheduleTask([&] {
+            processRequestQueue(0, 0);
+        });
+    }
 }
 
 void ConnectionsManager::attachConnection(ConnectionSocket *connection) {
@@ -2828,6 +2848,10 @@ static uint32_t getDownloadSize(Request *request) {
 }
 
 void ConnectionsManager::processRequestQueue(uint32_t connectionTypes, uint32_t dc, Connection *connectedDownload) {
+    if (networkHeld) {
+        // OwpenGram: requests wait in the queue until a server is picked (applyServerConfig).
+        return;
+    }
     if (engineMode) {
         processRequestQueueEngine();
         return;
@@ -3752,6 +3776,10 @@ inline std::string decodeSecret(std::string secret) {
 }
 
 void ConnectionsManager::updateDcSettings(uint32_t dcNum, bool workaround, bool ifLoadingTryAgain) {
+    if (networkHeld) {
+        // OwpenGram: no help.getConfig before a server is picked; applyServerConfig asks the chosen one.
+        return;
+    }
     if (workaround) {
         if (updatingDcSettingsWorkaround) {
             return;
@@ -4148,6 +4176,7 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
         FileLog::getInstance().init(logPath);
     }
 
+    if (networkHeld && LOGS_ENABLED) DEBUG_D("account%d: network held until a server is picked", instanceNum);
     initEngine();
     loadConfig();
 
