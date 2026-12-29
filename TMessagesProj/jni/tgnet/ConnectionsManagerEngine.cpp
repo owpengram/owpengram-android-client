@@ -200,6 +200,10 @@ void ConnectionsManager::engineCollectAddresses(Datacenter *datacenter, bool med
                 }
             }
         }
+        if (serverOptionsLocked) {
+            // OwpenGram: a self-hosted server listens on its own port only, 443 there is usually a web server.
+            continue;
+        }
         for (int pass = 0; pass < 2; pass++) {
             bool staticPass = viaProxy ? pass == 0 : pass == 1;
             for (auto &address : *list) {
@@ -357,7 +361,7 @@ EngineSession *ConnectionsManager::getEngineSession(Datacenter *datacenter, uint
     if (!youngKey) {
         setup.auth_key = MTBytes{authKey->bytes, authKey->length};
     }
-    storage.publicKeys.push_back(storage.keep(testBackend ? ENGINE_TEST_KEY : ENGINE_PRODUCTION_KEY));
+    storage.publicKeys.push_back(storage.keep(enginePublicKey()));
     setup.public_keys_pem = storage.publicKeys.data();
     setup.public_key_count = storage.publicKeys.size();
     MTTemporaryKey temporaryKey{};
@@ -432,6 +436,15 @@ void ConnectionsManager::engineRememberAddresses(EngineSession &session, EngineS
     }
 }
 
+// OwpenGram: the RSA key of the server picked for the account (applyServerConfig), as Handshake.cpp uses it; without
+// one, Telegram's.
+std::string ConnectionsManager::enginePublicKey() {
+    if (!customPublicKey.empty()) {
+        return customPublicKey;
+    }
+    return testBackend ? ENGINE_TEST_KEY : ENGINE_PRODUCTION_KEY;
+}
+
 void ConnectionsManager::engineMakeAuthKey(Datacenter *datacenter) {
     if (networkHeld) {
         // OwpenGram: no key exchange before a server is picked (setNetworkHeld).
@@ -442,7 +455,7 @@ void ConnectionsManager::engineMakeAuthKey(Datacenter *datacenter) {
     if (engine->sessions.find(key) != engine->sessions.end() || datacenter->hasPermanentAuthKey()) {
         return;
     }
-    std::string publicKey = testBackend ? ENGINE_TEST_KEY : ENGINE_PRODUCTION_KEY;
+    std::string publicKey = enginePublicKey();
     if (datacenter->isCdnDatacenter) {
         // A CDN's key is exchanged with its own RSA key, from help.getCdnConfig (as tgnet's Handshake does).
         auto cdnKey = engine->cdnKeys.find((int32_t) datacenterId);
@@ -926,7 +939,7 @@ void ConnectionsManager::engineCheckProxy(ProxyCheckInfo *proxyCheckInfo) {
     engineFillProxy(setup.proxy, info->address, info->port, info->username, info->password, info->secret, storage);
     ByteArray *authKey = datacenter->authKeyPerm;
     setup.auth_key = MTBytes{authKey->bytes, authKey->length};
-    storage.publicKeys.push_back(storage.keep(testBackend ? ENGINE_TEST_KEY : ENGINE_PRODUCTION_KEY));
+    storage.publicKeys.push_back(storage.keep(enginePublicKey()));
     setup.public_keys_pem = storage.publicKeys.data();
     setup.public_key_count = storage.publicKeys.size();
     setup.pfs_lifetime = ENGINE_TEMP_KEY_LIFETIME;

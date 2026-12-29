@@ -2105,6 +2105,10 @@ void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool
                 ? fingerprint
                 : Handshake::calculatePublicKeyFingerprint(pemKey);
         Handshake::cleanupServerKeys();
+        if (engineMode && resetKeys) {
+            // Engine sessions keep the RSA key and addresses they were made with: drop the previous server's.
+            engineDestroySessions(-1);
+        }
 
         // 2. Build the DC 1..5 address table for the chosen server.
         struct DcEntry { const char *ip; int port; };

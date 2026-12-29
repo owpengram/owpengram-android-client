@@ -169,6 +169,7 @@ private:
     void onEngineRequestEvent(EngineSession &session, EngineEvent &event);
     EngineSession *getEngineSession(Datacenter *datacenter, uint32_t connectionType);
     void engineMakeAuthKey(Datacenter *datacenter);
+    std::string enginePublicKey();
     void engineCollectAddresses(Datacenter *datacenter, bool media, uint32_t connectionType, EngineSetupStorage &storage);
     void engineRememberAddresses(EngineSession &session, EngineSetupStorage &storage);
     JSONValue *createInitParams();
