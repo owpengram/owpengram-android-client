@@ -2195,6 +2195,11 @@ void ConnectionsManager::applyServerConfig(std::string host, uint32_t port, bool
                 }
                 dc->replaceAddresses(addrs, 0);          // regular ipv4
                 dc->replaceAddresses(downloadAddrs, 2);  // download/media ipv4 -> same host
+                // The server is reached by the host above only: IPv6 addresses left here belong to
+                // Telegram (help.getConfig answered while the slot was on it).
+                std::vector<TcpAddress> noAddrs;
+                dc->replaceAddresses(noAddrs, TcpAddressFlagIpv6);
+                dc->replaceAddresses(noAddrs, TcpAddressFlagIpv6 | TcpAddressFlagDownload);
                 dc->resetAddressAndPortNum();
                 dc->recreateSessions(HandshakeTypeAll);
             }
