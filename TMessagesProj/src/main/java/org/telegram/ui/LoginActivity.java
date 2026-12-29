@@ -1653,6 +1653,22 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         }
     }
 
+    /**
+     * OwpenGram: the server picker opens on top of the intro, which stays in the stack so that Back
+     * returns to it before sign-in. Signed in, it must go, or Back on the chat list shows it.
+     */
+    private void removeIntroFromStack() {
+        final INavigationLayout layout = getParentLayout();
+        if (layout == null || layout.getFragmentStack() == null) {
+            return;
+        }
+        for (BaseFragment fragment : new ArrayList<>(layout.getFragmentStack())) {
+            if (fragment instanceof IntroActivity) {
+                layout.removeFragmentFromStack(fragment, true);
+            }
+        }
+    }
+
     private void needFinishActivity(boolean afterSignup, boolean showSetPasswordConfirm, int otherwiseRelogin) {
         if (getParentActivity() != null) {
             AndroidUtilities.setLightStatusBar(getParentActivity(), false);
@@ -1672,6 +1688,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 pendingSwitchingAccount = false;
                 finishFragment();
             } else {
+                removeIntroFromStack();
                 if (afterSignup && showSetPasswordConfirm) {
                     TwoStepVerificationSetupActivity twoStepVerification = new TwoStepVerificationSetupActivity(TwoStepVerificationSetupActivity.TYPE_INTRO, null);
                     twoStepVerification.setBlockingAlert(otherwiseRelogin);
